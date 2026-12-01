@@ -10,6 +10,7 @@ JH v2.7.1  (1 Dec 2026)
   are no longer copied into the IL-2 folder and do not collide with other mods.
 - Guadalcanal: smoother rivers and coast, denser forest, palms and undergrowth, a camp at Henderson Field, and the
   old huts and tents stand on the ground again (they were under it).
+- Kokoda (New Guinea) terrain: rivers, coast, forest and ground objects reworked the same way as Guadalcanal.
 - Jungle sounds on the ground: birds and insects by day, crickets at night (spring to autumn).
 - Fire flames and smoke follow the airflow (Impact FX 2.6.57) (WT track).
 - F4F Wildcat: pilot head position in the cockpit corrected (WT track).
