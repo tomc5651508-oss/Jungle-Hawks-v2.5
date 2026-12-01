@@ -1,6 +1,6 @@
 # Better BoX AI - the Jungle Hawks AI
 
-*Pingu's BFMs and Bugouts. Ships inside Pingu's Jungle Hawks v2.5, and as a standalone mod for the stock game
+*Pingu's BFMs and Bugouts. Ships inside Pingu's Jungle Hawks v2.7, and as a standalone mod for the stock game
 (Pingus Better BoX AI 2 - vanilla).*
 
 Stock Great Battles AI flies as individuals. Better BoX AI makes flights fly as flights: a leader and his wingmen
@@ -33,4 +33,4 @@ intercepts and airfield scrambles.
 
 ## Status
 
-Part of the v2.5 playtest. Report odd AI with the mission, a screenshot and `bbai_log.txt`.
+Part of the v2.7 playtest. Report odd AI with the mission, a screenshot and `bbai_log.txt`.

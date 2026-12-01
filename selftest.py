@@ -115,6 +115,44 @@ def main():
         nparts = len(json.loads((rel / "manifest.json").read_text())["parts"])
         assert nparts >= 3, nparts
         ok.append(f"release-asset parts: {nparts} parts downloaded {jhi.PARALLEL} at a time, verified, joined")
+
+        # folder rename v2.5 -> v2.7: an enabled old-name install is renamed with its JSGME records and install record,
+        # and a release still built under the old name unpacks under the new one
+        sys.path.insert(0, str(HERE))
+        import jsgme
+        old, new = "Pingu's Jungle Hawks v2.5", jhi.JH_FOLDER
+        assert jhi.FOLDER_RENAMES[old] == new
+        jhi.il2_running = lambda: False
+        oldp = game / "MODS" / old
+        (oldp / "data").mkdir(parents=True)
+        (oldp / "data" / "jh_marker.txt").write_text("jh")
+        jsgme.activate(game, old, log=lambda *a: None)
+        st = jhi.load_json(jhi.STATE, {})
+        st["jh_base"] = {"commit": "v2.6.9", "folders": [old]}
+        st["_mounted_by_launcher"] = {"game": str(game), "mod": old}
+        jhi.save_state(st)
+        comp3 = {"id": "jh_base", "name": new, "source": "release_assets", "repo": "https://github.com/x/y",
+                 "folders": [new]}
+        inst3 = jhi.Installer([comp3], game)
+        assert not oldp.exists() and (game / "MODS" / new / "data" / "jh_marker.txt").exists()
+        assert jsgme.is_enabled(game, new) and not jsgme.is_enabled(game, old)
+        assert inst3.state["jh_base"]["folders"] == [new] and inst3.state["_mounted_by_launcher"]["mod"] == new
+        assert jhi.jh_mod_folder(game) == new
+        jsgme.deactivate(game, new, log=lambda *a: None)
+        assert not (game / "data" / "jh_marker.txt").exists()
+        pack3 = tmp / "pack3" / old
+        (pack3 / "data").mkdir(parents=True)
+        (pack3 / "data" / "v27.bin").write_bytes(os.urandom(4000))
+        rel3 = tmp / "release3"
+        subprocess.run([sys.executable, "-I", str(tool), str(pack3), str(rel3), "v2.7.0", "--max-gb", "0.000006"],
+                       check=True, capture_output=True)
+        comp3["assets_dir"] = str(rel3)
+        (oldp / "data").mkdir(parents=True)                  # an old-name copy beside the new folder
+        (oldp / "data" / "stale.txt").write_text("old")
+        assert jhi.Installer([comp3], game).install(comp3) == [new]
+        assert (game / "MODS" / new / "data" / "v27.bin").read_bytes() == (pack3 / "data" / "v27.bin").read_bytes()
+        assert not oldp.exists(), "old-name copy left in MODS"
+        ok.append("v2.5 -> v2.7 folder rename: enabled install renamed with JSGME records, old-name release unpacks as v2.7")
     shutil.rmtree(tmp, ignore_errors=True)
     print("selftest OK:", "; ".join(ok))
     return 0

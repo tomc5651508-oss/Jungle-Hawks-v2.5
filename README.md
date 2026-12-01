@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/banner.jpg" alt="Pingu's Jungle Hawks v2.5 - Battle of Kokoda" width="100%">
+  <img src="docs/images/banner.jpg" alt="Pingu's Jungle Hawks v2.7 - Battle of Kokoda" width="100%">
 </p>
 
-<h1 align="center">Pingu's Jungle Hawks v2.5</h1>
+<h1 align="center">Pingu's Jungle Hawks v2.7</h1>
 <h3 align="center">The Pacific war, built into IL-2 Sturmovik: Great Battles</h3>
 
 <p align="center">
@@ -324,7 +324,7 @@ Wildcat has to fight in pairs - the way the pilots who flew them said it was.
 ## Experimental: carriers, deck operations and torpedoes
 
 > **Experimental.** The carriers, deck operations and aerial torpedoes are planned features running on test
-> assets and designs. They are in v2.5 so you can try them - please play them and send feedback.
+> assets and designs. They are in v2.7 so you can try them - please play them and send feedback.
 
 Carrier task forces sail in careers and quick missions: Shokaku and Enterprise with Kagero and Fletcher-class
 escorts. With the carrier-deck plugin aircraft stand on a carrier's deck, take off from it and land back on it.
@@ -339,7 +339,7 @@ Destroyers, submarines, MTBs and harbour shipping fill Port Moresby, Milne Bay, 
 
 - [Better BoX AI](docs/AI.md) - how the flights fight, settings and logs
 - [Impact FX](docs/IMPACT_FX.md) - fire, hits and smoke
-- [Work in progress](docs/WIP.md) - what is unfinished or untested in v2.5, and the optional cockpit builder with its
+- [Work in progress](docs/WIP.md) - what is unfinished or untested in v2.7, and the optional cockpit builder with its
   risks
 
 ## Install
@@ -348,7 +348,7 @@ Destroyers, submarines, MTBs and harbour shipping fill Port Moresby, Milne Bay, 
 unzip it anywhere and run `Start JH Installer.bat` ([Python 3.10+](https://www.python.org/downloads/) must be
 installed). It fetches everything else itself.
 
-1. **Install tab:** tick the parts you want. **Pingu's Jungle Hawks v2.5** is the mod; the three standalones
+1. **Install tab:** tick the parts you want. **Pingu's Jungle Hawks v2.7** is the mod; the three standalones
    (Impact FX, Better BoX AI, Heavy Gun Sounds) are for the stock game, for when Jungle Hawks is off. Press
    **Install / Update** - a download window pops out with a progress bar and log, and the mod lands in
    `<IL-2>\MODS` (created if missing).
@@ -359,7 +359,7 @@ installed). It fetches everything else itself.
 4. **Aircraft Info:** every aircraft's data sheet, the stock aircraft it replaces, and the flight model handbooks.
 
 The launcher uses the same `MODS` folder as JSGME, with JSGME's own logs and backups, so JSGME works too - enable or
-disable Pingu's Jungle Hawks v2.5 in either. JSGME itself is optional.
+disable Pingu's Jungle Hawks v2.7 in either. JSGME itself is optional.
 
 The installer checks for updates when it starts and never updates by itself: a newer release shows
 **Installed - Update avail**, and you press Install / Update when you want it.

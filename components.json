@@ -7,22 +7,22 @@
    "id": "jh_wt",
    "group": "base",
    "track": "wt",
-   "name": "Pingu's Jungle Hawks v2.5",
+   "name": "Pingu's Jungle Hawks v2.7",
    "repo": "https://github.com/tomc5651508-oss/JH-WT-Private",
    "source": "release_assets",
    "tag": "latest",
    "private": true,
    "folders": [
-    "Pingu's Jungle Hawks v2.5"
+    "Pingu's Jungle Hawks v2.7"
    ]
   },
   {
    "id": "jh_base",
    "group": "base",
-   "name": "Pingu's Jungle Hawks v2.5",
+   "name": "Pingu's Jungle Hawks v2.7",
    "repo": "https://github.com/tomc5651508-oss/Jungle-Hawks-1946",
    "folders": [
-    "Pingu's Jungle Hawks v2.5"
+    "Pingu's Jungle Hawks v2.7"
    ],
    "source": "release_assets",
    "tag": "latest",

@@ -42,7 +42,7 @@ def main():
         except ValueError:
             check(True, f"bad input refused: {bad[1]!r} = {bad[2]!r}")
     game = tmp / "game"
-    mod = game / "MODS" / "Pingu's Jungle Hawks v2.5"
+    mod = game / "MODS" / "Pingu's Jungle Hawks v2.7"
     (mod / "bin" / "game").mkdir(parents=True)
     (game / "bin" / "game").mkdir(parents=True)
     (mod / "bin" / "game" / "gbml.ini").write_bytes(INI.encode())

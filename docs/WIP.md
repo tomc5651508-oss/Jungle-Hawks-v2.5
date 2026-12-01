@@ -1,6 +1,6 @@
-# Work in progress - what is not finished in v2.5
+# Work in progress - what is not finished in v2.7
 
-Pingu's Jungle Hawks v2.5 is a playtest release. This page lists what is known to be unfinished or untested, so
+Pingu's Jungle Hawks v2.7 is a playtest release. This page lists what is known to be unfinished or untested, so
 nobody loses an evening to it. Reports on any of these are welcome.
 
 ## Planned features on test assets

@@ -155,6 +155,11 @@ JH v2.5  (18 Nov 2026)
 
 INSTALLER / LAUNCHER
 
+1.0.26
+- The mod folder in MODS is now "Pingu's Jungle Hawks v2.7" (was "Pingu's Jungle Hawks v2.5"). The launcher
+  renames an existing install once, also when it is enabled in JSGME (its JSGME records are renamed with it),
+  so nothing has to be downloaded again. IL-2 must be closed for the rename; otherwise it is done on the next start.
+
 1.0.25
 - SRS radio: the Install page gets an SRS row. Get SRS downloads the IL2-SRS-AutoUpdater from
   riaanjutte/IL2-SimpleRadioStandalone (the maintained IL-2 SRS) and starts it; it updates the SRS already

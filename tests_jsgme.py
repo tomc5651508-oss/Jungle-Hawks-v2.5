@@ -52,6 +52,22 @@ def main():
     assert J.enabled(g) == []
     ini = (g / "MODS/JSGME.ini").read_text()
     assert "[MODS]" in ini and "Mod A" not in ini
+    # rename while enabled (v2.5 -> v2.7 folder name): records follow, both disable cleanly under the new name
+    J.activate(g, "Mod A", log=q)
+    J.activate(g, "Mod B", log=q, link=False)
+    J.rename(g, "Mod A", "Mod A v2", log=q)
+    assert not A.exists() and (g / "MODS/Mod A v2").is_dir()
+    assert J.is_enabled(g, "Mod A v2") and not J.is_enabled(g, "Mod A")
+    assert (g / "MODS/!BACKUP/bin/game/winmm.dll.Mod A v2").read_bytes() == b"stock-free?"
+    assert J.enabled(g) == ["Mod A v2", "Mod B"] and J.dependants(g, "Mod A v2") == ["Mod B"]
+    J.deactivate(g, "Mod B", log=q)
+    J.deactivate(g, "Mod A v2", log=q)
+    J.rename(g, "Mod A v2", "Mod A", log=q)          # not enabled: plain folder rename
+    assert snap(g) == before, "game not restored after rename"
+    try:
+        J.rename(g, "Mod A", "Mod B", log=q); raise AssertionError("rename onto an existing folder")
+    except J.JSGMEError:
+        pass
     shutil.rmtree(tmp)
     real = Path(r"M:\SteamLibrary\steamapps\common\IL-2 Sturmovik Battle of Stalingrad")
     msg = ""
@@ -59,7 +75,7 @@ def main():
         en = J.enabled(real)
         n = {m: sum(1 for l in J._log_lines(real, m) if l and not l.startswith("NEWFLDR|")) for m in en}
         msg = f"; real install read-only: enabled {n}"
-    print("jsgme tests OK: activate/backup/log/NEWFLDR, dependency refusal, ordered disable, byte-exact restore, hard links for assets / copies for text" + msg)
+    print("jsgme tests OK: activate/backup/log/NEWFLDR, dependency refusal, ordered disable, byte-exact restore, hard links for assets / copies for text, rename with records" + msg)
 
 
 main()

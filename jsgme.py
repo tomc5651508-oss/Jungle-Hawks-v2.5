@@ -256,6 +256,43 @@ def deactivate(game, mod, log=print, progress=lambda m, p=None: None):
     log(f"JSGME: {mod} disabled, originals restored")
 
 
+def rename(game, old, new, log=print):
+    r"""rename the mod folder MODS\<old> to MODS\<new>. When <old> is enabled, JSGME's records move with it (install
+    log, !BACKUP\<path>.<old> files, JSGME.ini [MODS] and [DEPENDANCIES]), so JSGME and the launcher can still
+    disable it under the new name. Refused when <new> already exists. Run with IL-2 closed (open files block the rename)."""
+    game = _lp(game)
+    mods = game / "MODS"
+    src, dst = mods / old, mods / new
+    if not src.is_dir():
+        raise JSGMEError(f"mod folder not found: {src}")
+    if dst.exists():
+        raise JSGMEError(f"{new} already exists in MODS")
+    was_on = is_enabled(game, old)
+    os.replace(src, dst)
+    if not was_on:
+        log(f"JSGME: renamed {old} -> {new} (not enabled)")
+        return
+    moved = 0
+    root = mods / "!BACKUP"
+    for dp, dn, fn in os.walk(root) if root.is_dir() else []:
+        for f in fn:
+            if f.endswith("." + old):
+                os.replace(Path(dp) / f, Path(dp) / (f[:-len(old)] + new))
+                moved += 1
+    logs = mods / "!INSTLOGS"
+    os.replace(logs / f"{old} install.log", logs / f"{new} install.log")
+    ini = mods / "JSGME.ini"
+    d = _ini_read(ini)
+    d["MODS"] = [(new if k == old else k, v) for k, v in d["MODS"]]
+    dep = []
+    for k, v in d["DEPENDANCIES"]:
+        names = [new if x == old else x for x in v.strip('"').split('","') if x]
+        dep.append((new if k == old else k, '"' + '","'.join(names) + '"'))
+    d["DEPENDANCIES"] = dep
+    _ini_write(ini, d)
+    log(f"JSGME: renamed enabled mod {old} -> {new} (install log, {moved} backup(s), JSGME.ini)")
+
+
 def all_enabled(game):
     """every mod JSGME or the launcher left in the game: JSGME.ini order, plus install logs the ini does not list
     (an ini lost or out of step), plus a half-written launcher log (.log.jhtmp: a mount that stopped part-way)"""

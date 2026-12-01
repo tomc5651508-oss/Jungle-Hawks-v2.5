@@ -601,10 +601,48 @@ def installed_label(mod=None):
     return None
 
 
+# The base pack's MODS folder was "Pingu's Jungle Hawks v2.5" up to JH v2.6.x and is "Pingu's Jungle Hawks v2.7" from
+# JH v2.7.0 (Pingu 1 Dec 2026: the old number confused players). An install under an old name is renamed once, with
+# its JSGME records when it is enabled (jsgme.rename), and a release built before the rename unpacks under the new name.
+JH_FOLDER = "Pingu's Jungle Hawks v2.7"
+FOLDER_RENAMES = {"Pingu's Jungle Hawks v2.5": JH_FOLDER}
+
+
+def migrate_folder_names(game):
+    """rename MODS folders with an old name (FOLDER_RENAMES) and the install record that lists them -> [(old, new)].
+    Skipped while IL-2 runs (open files block a folder rename) or when the new name is already in MODS."""
+    mods = Path(game) / "MODS"
+    todo = [(o, n) for o, n in FOLDER_RENAMES.items() if (mods / o).is_dir() and not (mods / n).exists()]
+    if not todo:
+        return []
+    if il2_running():
+        log("folder rename waits: IL-2 is running")
+        return []
+    import jsgme
+    done = []
+    for o, n in todo:
+        try:
+            jsgme.rename(game, o, n, log=log)
+            done.append((o, n))
+        except Exception as e:  # noqa: BLE001
+            log(f"could not rename MODS\\{o} to {n}: {e}")
+    if done:
+        st = load_json(STATE, {})
+        for e in st.values():
+            if isinstance(e, dict) and isinstance(e.get("folders"), list):
+                e["folders"] = [FOLDER_RENAMES.get(f, f) for f in e["folders"]]
+        m = st.get("_mounted_by_launcher")
+        if isinstance(m, dict) and m.get("mod") in FOLDER_RENAMES:
+            m["mod"] = FOLDER_RENAMES[m["mod"]]
+        save_state(st)
+    return done
+
+
 def jh_mod_folder(game):
-    """the Jungle Hawks folder in MODS to mount: an enabled one first, else the installer's, else the newest WT / 2.5"""
+    """the Jungle Hawks folder in MODS to mount: an enabled one first, else the installer's, else the newest WT / 2.7"""
     import jsgme
     mods = Path(game) / "MODS"
+    migrate_folder_names(game)
     names = [d.name for d in mods.iterdir() if d.is_dir() and not d.name.startswith("!")] if mods.is_dir() else []
     jh = [n for n in names if "jungle hawks" in n.lower() and not n.endswith(".jhinst_tmp")]
     for n in jh:
@@ -619,7 +657,7 @@ def jh_mod_folder(game):
     def ver(n):
         import re as _re
         m = _re.search(r"WT (\d+(?:\.\d+)?)$", n)
-        return float(m.group(1)) if m else (0.5 if n in ("Jungle Hawks 2.5", "Pingu's Jungle Hawks v2.5") else 0.0)
+        return float(m.group(1)) if m else (0.5 if n in ("Jungle Hawks 2.5", JH_FOLDER, *FOLDER_RENAMES) else 0.0)
     jh.sort(key=ver)
     return jh[-1] if jh else None
 
@@ -1841,6 +1879,9 @@ def fetch_assets(comp, progress=lambda m, p=None: None):
             f.unlink()
     if man.get("install_as") and man["install_as"] != man["folder"]:   # delta release: earlier parts + changed files
         os.replace(out / "mod" / man["folder"], out / "mod" / man["install_as"])
+    for o, n in FOLDER_RENAMES.items():               # a release built before the folder rename
+        if (out / "mod" / o).is_dir() and not (out / "mod" / n).exists():
+            os.replace(out / "mod" / o, out / "mod" / n)
     (out / ".jh_label").write_text(man.get("label", ""), encoding="utf-8")   # the update's name for the launcher
     return out, man["version"]
 
@@ -1866,6 +1907,8 @@ class Installer:
     def __init__(self, components, game):
         self.components = components
         self.game = Path(game) if game else None
+        if self.game and (self.game / "MODS").is_dir():
+            migrate_folder_names(self.game)
         self.state = load_json(STATE, {})
 
     @property
@@ -1902,7 +1945,12 @@ class Installer:
             raise RuntimeError("this part is not released yet")
         ensure_mods(self.game)
         src, commit = (fetch_assets if comp.get("source") == "release_assets" else fetch)(comp, progress)
+        migrate_folder_names(self.game)
         folders = copy_mod(src, self.mods, progress) if (src / "mod").exists() else []
+        for o, n in FOLDER_RENAMES.items():          # old-name copy left beside the new one (renamed while IL-2 ran)
+            if n in folders and (self.mods / o).is_dir() and not jsgme_enabled(self.mods, o):
+                log(f"{comp['name']}: removing the old-name copy MODS\\{o} (now {n})")
+                shutil.rmtree(lp(self.mods / o), ignore_errors=True)
         self.state[comp["id"]] = {"commit": commit, "folders": folders, "installed": time.strftime("%Y-%m-%d %H:%M"),
                                   "repo": comp["repo"], "branch": comp.get("branch", "release"), "path": str(src)}
         lab = Path(src) / ".jh_label"
@@ -1959,7 +2007,7 @@ def gui():
     tool = cfg.get("cockpit_builder", {})
     BG, FG, ACC = "#10201a", "#e8efe9", "#3f8f52"
     root = tk.Tk()
-    root.title(f"Pingu's Jungle Hawks v2.5 - Installer {VERSION}")
+    root.title(f"{JH_FOLDER} - Installer {VERSION}")
     root.geometry("940x860")
     root.minsize(860, 620)
     root.configure(bg=BG)

@@ -20,5 +20,5 @@ effects use is either in the mod or in the stock game. Settings: `bin\game\gbml\
 
 ## Status
 
-Part of the v2.5 playtest. The vanilla package for the stock game has not been flown
+Part of the v2.7 playtest. The vanilla package for the stock game has not been flown
 yet - reports welcome.
