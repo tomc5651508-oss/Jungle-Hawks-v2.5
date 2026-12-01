@@ -662,6 +662,20 @@ def jh_mod_folder(game):
     return jh[-1] if jh else None
 
 
+def install_done_text(game):
+    """after Install / Update: Play is the route; JSGME / OvGME only where every path fits in 259 characters"""
+    import jsgme
+    try:
+        mod = jh_mod_folder(game)
+        n = jsgme.tool_path_limit(game, mod)[0] if mod else 0
+    except OSError:
+        n = 0
+    if n > jsgme.TOOL_MAX_PATH:
+        return (f"Done. Press PLAY to start IL-2 with Jungle Hawks. JSGME and OvGME cannot enable it in this game "
+                f"folder (deepest file {n} characters, limit {jsgme.TOOL_MAX_PATH}).")
+    return "Done. Press PLAY to start IL-2 with Jungle Hawks (JSGME also works in this game folder)."
+
+
 def il2_running():
     r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Il-2.exe", "/NH"], capture_output=True, text=True,
                        creationflags=NO_WINDOW)
@@ -2142,7 +2156,7 @@ def gui():
             finally:
                 busy["on"] = False
                 root.after(0, refresh)
-                done = ("Done. Open JSGME (in the IL-2 folder) and enable Jungle Hawks." if not errs
+                done = (install_done_text(game) if not errs
                         else "Problems - see the log: " + "; ".join(errs))
                 progress(done, 100 if not errs else None)
                 log(done)

@@ -14,12 +14,23 @@ Disable : refused while a later mod depends on this one. For every logged file: 
           remove the folders this mod created (deepest first, only if empty); delete the log; update JSGME.ini.
 Every step is written to the JH installer log. Files are copied in chunks (no whole-file reads).
 
+Faults found 1 Dec 2026 (player report, OvGME on V:\Libraries\SteamLibrary\...):
+  - OvGME "being used by another process" (error 32): a launcher mount had hard-linked the game file to the MODS copy
+    and was still in place (launcher closed, no Revert to vanilla). CopyFileW onto a second name of the same file always
+    fails with error 32. activate() now replaces such stale links without a backup, and refuses a pack that another
+    mod manager already copied in, with the cause and the fix in the message.
+  - OvGME "cannot find the path specified" (error 3): MODS\<mod>\data\scg\... was 260 characters. JSGME and OvGME
+    stop at 259 (MAX_PATH). This module uses \\?\ paths (no limit); tool_path_limit() gives the deepest file so the
+    launcher can say when JSGME / OvGME cannot be used in a game folder.
+  - A copy fault mid-mount now takes the files placed so far back out and raises JSGMEError with explain().
+
 Mount speed (JH launcher only): when the mod folder and the game are on the same drive, files are hard-linked instead
 of copied (12 GB mounts in seconds, no second copy on disk). Text/config files (.ini .cfg .txt .json .db .xml .log) are
 always real copies, because the game and tools write those in place and a write would reach the mod folder. Disabling
 works the same either way (JSGME deletes the game-side name and moves the backup back), so JSGME can disable a mod the
 launcher enabled and the other way round.
 """
+import filecmp
 import os
 import shutil
 import time
@@ -37,6 +48,44 @@ def _lp(p):
 
 class JSGMEError(RuntimeError):
     pass
+
+
+TOOL_MAX_PATH = 259          # JSGME and OvGME: no long-path support, a full path of 260+ characters fails (error 3)
+
+
+def tool_path_limit(game, mod):
+    r"""(length, path) of the deepest MODS\<mod>\... file JSGME / OvGME must open in this game folder"""
+    base = str(_lp(Path(game) / "MODS" / mod))
+    cut = 4 if base.startswith("\\\\?\\") else 0
+    best = (0, "")
+    for dp, dn, fn in os.walk(base):
+        for f in fn:
+            full = os.path.join(dp, f)[cut:]
+            if len(full) > best[0]:
+                best = (len(full), full)
+    return best
+
+
+def explain(e, path=None):
+    """one plain line: what failed, the cause, the fix (for the launcher log and the Play message)"""
+    w = getattr(e, "winerror", None)
+    where = str(path or getattr(e, "filename", "") or "")
+    if where.startswith("\\\\?\\"):
+        where = where[4:]
+    if w in (32, 33):
+        return (f"{where} is in use by another process. Cause: IL-2, a skin installer or another mod manager has the "
+                "file open, or an earlier mount left the same file in the game. Fix: close IL-2 and other mod tools, "
+                "press Revert to vanilla, then press Play again.")
+    if w in (3, 206):
+        return (f"Windows cannot reach {where} ({len(where)} characters; JSGME and OvGME stop at {TOOL_MAX_PATH}). "
+                "Fix: use Play in the launcher, or move the IL-2 Steam library to a shorter path.")
+    if w == 5 or isinstance(e, PermissionError):
+        return (f"Write access to {where} was refused. Cause: a read-only file, antivirus, or a game folder that "
+                "needs administrator rights. Fix: clear read-only on the game folder, allow the launcher in the "
+                "antivirus, or start the launcher once as administrator.")
+    if w in (39, 112):
+        return f"The game drive is full while writing {where}. Fix: free space on that drive, then press Play again."
+    return f"{where}: {e}"
 
 
 COPY_ALWAYS = {".ini", ".cfg", ".txt", ".json", ".db", ".xml", ".log"}
@@ -135,6 +184,40 @@ def activate(game, mod, log=print, progress=lambda m, p=None: None, link=True):
             (game / rel_d).mkdir(parents=True, exist_ok=True)
         for f in sorted(fn):
             files.append((d / f, rel_d / f))
+    stale, twins, foreign = set(), [], 0          # game files that are already this mod's files, without a log
+    for s, rel in files:
+        dst = game / rel
+        jrel = ("\\" + rel.name) if str(rel.parent) == "." else str(rel)
+        if jrel in owners or not dst.exists():
+            continue
+        try:
+            if os.path.samefile(s, dst):              # hard link from an earlier launcher mount whose log is gone
+                stale.add(rel)
+            elif dst.stat().st_size == s.stat().st_size:
+                twins.append(rel)
+        except OSError:
+            pass
+    if stale:                                     # lost launcher mount: its text files are real copies, same bytes
+        for rel in twins:
+            try:
+                if filecmp.cmp(src / rel, game / rel, shallow=False):
+                    stale.add(rel)
+            except OSError:
+                pass
+    else:
+        foreign = len(twins)
+    if foreign > max(100, len(files) // 2):
+        for l in reversed(lines):
+            try:
+                (game / l[len("NEWFLDR|"):].rstrip("\\")).rmdir()
+            except OSError:
+                pass
+        raise JSGMEError(f"{foreign} of {len(files)} files of {mod} are already in the game folder without a JSGME "
+                         "record. Cause: another mod manager (OvGME, or a JSGME copy elsewhere) enabled this pack. "
+                         "Fix: disable the pack in that mod manager first, then press Play again.")
+    if stale:
+        log(f"JSGME: {len(stale)} file(s) of {mod} were still in the game from an earlier mount (same file or same bytes "
+            "as the MODS copy, no log) - replaced without a backup")
     same = link and os.stat(src).st_dev == os.stat(game).st_dev
     need = sum(s.stat().st_size for s, _ in files if not (same and s.suffix.lower() not in COPY_ALWAYS))
     free = shutil.disk_usage(game).free
@@ -149,26 +232,44 @@ def activate(game, mod, log=print, progress=lambda m, p=None: None, link=True):
     log(f"JSGME: enabling {mod} ({len(files)} files, {'hard links + copies' if same else 'copies'}, "
         f"{need / 2**30:.2f} GB copied)")
     logp = mods / "!INSTLOGS" / f"{mod} install.log"
+    fault = None
     with open(logp.with_suffix(".log.jhtmp"), "wb") as lf:
         for line in lines:
             lf.write((line + "\r\n").encode("latin-1"))
         for i, (s, rel) in enumerate(files, 1):
             jrel = ("\\" + rel.name) if str(rel.parent) == "." else str(rel)
             dst = game / rel
-            if dst.exists():
-                bak = mods / "!BACKUP" / rel.parent / f"{rel.name}.{mod}"
-                bak.parent.mkdir(parents=True, exist_ok=True)
-                if bak.exists():
-                    bak.unlink()
-                os.replace(dst, bak)
-                other = owners.get(jrel)
-                if other:
-                    deps.add(other)
-            _place(s, dst, same)
+            try:
+                if rel in stale:
+                    dst.unlink()
+                elif dst.exists():
+                    bak = mods / "!BACKUP" / rel.parent / f"{rel.name}.{mod}"
+                    bak.parent.mkdir(parents=True, exist_ok=True)
+                    if bak.exists():
+                        bak.unlink()
+                    os.replace(dst, bak)
+                    lf.write((jrel + "\r\n").encode("latin-1"))     # logged first: a fault still restores the backup
+                    other = owners.get(jrel)
+                    if other:
+                        deps.add(other)
+                    _place(s, dst, same)
+                    continue
+                _place(s, dst, same)
+            except OSError as e:
+                fault = (e, dst)
+                break
             lf.write((jrel + "\r\n").encode("latin-1"))
             if i % 200 == 0 or i == len(files):
                 progress(f"Mounting {mod}: {i} of {len(files)} files", 100 * i / len(files))
     os.replace(logp.with_suffix(".log.jhtmp"), logp)
+    if fault:
+        msg = explain(*fault)
+        log(f"JSGME: mount of {mod} stopped: {msg} - taking the placed files back out")
+        try:
+            deactivate(game, mod, log=log, progress=progress)
+        except JSGMEError as e2:
+            log(f"JSGME: {e2}")
+        raise JSGMEError(msg)
     ini = mods / "JSGME.ini"
     d = _ini_read(ini)
     nxt = max([int(v) for k, v in d["MODS"] if v.isdigit()] + [0]) + 1
@@ -183,6 +284,10 @@ def activate(game, mod, log=print, progress=lambda m, p=None: None, link=True):
     d["DEPENDANCIES"] = list(dep.items())
     _ini_write(ini, d)
     log(f"JSGME: {mod} enabled (log {logp.name}, {len(deps)} dependency/ies)")
+    n, deep = tool_path_limit(game, mod)
+    if n > TOOL_MAX_PATH:
+        log(f"JSGME: note - the deepest file here is {n} characters ({deep}); JSGME and OvGME cannot enable {mod} "
+            f"in this game folder (limit {TOOL_MAX_PATH}). Use the launcher.")
 
 
 def dependants(game, mod):

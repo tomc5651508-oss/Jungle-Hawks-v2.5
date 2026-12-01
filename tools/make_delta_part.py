@@ -27,11 +27,29 @@ def tree(root):
     return {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
 
 
+GAME_FOLDER_BUDGET = 82    # IL-2 folder path length that JSGME / OvGME (259 characters) must still fit; Steam default = 81
+ROOT_OK = (".bat", ".jsgme")
+
+
+def lint(folder, files):
+    r"""release rules from the 1 Dec player report: every MODS\<folder>\<file> path fits in 259 characters under a
+    game folder of GAME_FOLDER_BUDGET characters, and only .bat / .jsgme files sit in the pack root (the rest of the
+    root is copied into the IL-2 folder by JSGME / OvGME: documentation\ instead)"""
+    room = 259 - GAME_FOLDER_BUDGET - len("\\MODS\\" + folder + "\\")
+    bad = [f"too deep ({len(r)} > {room}): {r}" for r in files if len(r) > room]
+    bad += [f"loose in the pack root (move to documentation/): {r}" for r in files
+            if "/" not in r and not r.lower().endswith(ROOT_OK)]
+    return bad
+
+
 def main():
     new, prev, out, tag = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
     man = json.loads((prev / "manifest.json").read_text(encoding="utf-8"))
     old = new.parent / man["folder"]
     a, b = tree(old), tree(new)
+    bad = lint(new.name, b)
+    if bad:
+        sys.exit("release lint failed:\n  " + "\n  ".join(bad[:20]))
     gone = sorted(set(a) - set(b))
     changed = sorted(r for r in b if r not in a or a[r].stat().st_size != b[r].stat().st_size or sha(a[r]) != sha(b[r]))
     out.mkdir(parents=True, exist_ok=True)

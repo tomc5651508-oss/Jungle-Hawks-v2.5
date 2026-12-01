@@ -2,6 +2,13 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.1  (1 Dec 2026)
+- Installs in deeper game folders with JSGME and OvGME: the deepest file is 5 characters shorter. These tools stop
+  at 259 characters, so the IL-2 folder path can now be up to 82 characters (the default Steam path is 81).
+  The 73 Normandy "dday" mission templates are removed; no Jungle Hawks squadron uses them.
+- Preview pictures and the CHANGES / CREDITS / README text files are in the documentation folder now, so they
+  are no longer copied into the IL-2 folder and do not collide with other mods.
+
 JH v2.7.0  (28 Nov 2026)
 - Stock Hurricane Mk.II is flyable again with Jungle Hawks enabled: hangar, QMB and missions, including the
   25 Nov game update's Hurricane entries.
@@ -159,6 +166,15 @@ INSTALLER / LAUNCHER
 - The mod folder in MODS is now "Pingu's Jungle Hawks v2.7" (was "Pingu's Jungle Hawks v2.5"). The launcher
   renames an existing install once, also when it is enabled in JSGME (its JSGME records are renamed with it),
   so nothing has to be downloaded again. IL-2 must be closed for the rename; otherwise it is done on the next start.
+- Mount fixes from a player report (OvGME errors "being used by another process" and "cannot find the path"):
+  - Files left in the game by an earlier launcher mount (launcher closed during play, or its record lost) are
+    found and replaced. Before, they were backed up as if they were game files.
+  - When another mod manager (OvGME, or JSGME elsewhere) already copied Jungle Hawks into the game, Play stops
+    and says to disable it there first. Two mod managers on the same files break both.
+  - A copy that fails part-way takes the files already placed back out, and the message gives the cause
+    (file in use, path too long, no write access, disk full) and the fix.
+  - After Install / Update the launcher says to press PLAY. It names JSGME only when the IL-2 folder path is
+    short enough for it (JSGME and OvGME stop at 259 characters; the launcher has no such limit).
 
 1.0.25
 - SRS radio: the Install page gets an SRS row. Get SRS downloads the IL2-SRS-AutoUpdater from

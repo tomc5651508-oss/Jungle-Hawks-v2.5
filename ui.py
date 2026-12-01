@@ -1435,7 +1435,7 @@ def run():
                     errs.append(comp["name"])
                     J.log(f"FAILED {comp['name']}: {e}")
                 state["done"] += 1
-            finish("Done. Open JSGME in the IL-2 folder and enable Jungle Hawks." if not errs
+            finish(J.install_done_text(g) if not errs
                    else "Problems with: " + ", ".join(errs) + " - see the log file in Settings.")
         threading.Thread(target=work, daemon=True).start()
 
