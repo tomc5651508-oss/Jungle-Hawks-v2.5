@@ -2,6 +2,19 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.3  (2 Dec 2026)  (WT track)
+- Multiplayer works again. Since the 26 Nov game update the loader refused online sessions ("MULTIPLAYER BLOCKED:
+  jhhud, jhdeck did not start"). Both plugins start now.
+- Carrier decks: aircraft stand, take off and land on stationary carriers (the deck plugin had never installed).
+- Wingmen keep clear of terrain in formation and hold off when the leader lands. Dogfight AI: climb before steep
+  terrain, no attack or rejoin orders on the ground or in the climb-out, steadier hand-offs.
+- Rivers back to the Jungle Hawks 1.1 look, without the teal squares along the rivers. River mouths grade to
+  clear water at the coast with a plume in the sea; tall grass and sparse mangrove-like trees in the deltas.
+- Airfield ground tiles without the dark seam lines.
+- Palms, undergrowth and other Jungle Hawks objects no longer pop in and out as the view turns.
+- F4U Corsair: no stepped bands on the gunsight glass.
+- Online: plugin files changed, so every player and the server need v2.7.3.
+
 JH v2.7.2  (2 Dec 2026)
 - Fixed the rows of "Object undefined" message boxes with unreadable text at mission start. They came up when a
   Ki-21, D3A Val, Ki-43 or A6M5 carried bombs: five bomb script names were too long for the game to read. The
