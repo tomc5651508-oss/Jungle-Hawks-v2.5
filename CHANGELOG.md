@@ -2,6 +2,20 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.2  (2 Dec 2026)
+- Fixed the rows of "Object undefined" message boxes with unreadable text at mission start. They came up when a
+  Ki-21, D3A Val, Ki-43 or A6M5 carried bombs: five bomb script names were too long for the game to read. The
+  bombs load again on these aircraft (WT track).
+- Ki-21: the nose gunner and the right waist gunner sit inside the hull. Ki-21 and G4M Betty gunners wear
+  Japanese flight gear (WT track).
+- Guadalcanal and Kokoda terrain, second pass: river deltas at the mouths of the wider rivers, rivers led round
+  the New Guinea airfields and away from huts and buildings, ground tiles without straight pale seams,
+  soft-edged tracks, Allied jeeps, trucks, bowsers and crates at the Allied airfields. Guadalcanal huts and
+  tents are back at their old height.
+- Kokoda: cane grass, leaning trees and lianas on the river banks, Port Moresby ground colour, darker rivers,
+  smaller sun glint on water, darker far forest.
+- Online: plane scripts changed, so every player and the server need v2.7.2.
+
 JH v2.7.1  (1 Dec 2026)
 - Installs in deeper game folders with JSGME and OvGME: the deepest file is 5 characters shorter. These tools stop
   at 259 characters, so the IL-2 folder path can now be up to 82 characters (the default Steam path is 81).
