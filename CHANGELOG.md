@@ -200,6 +200,9 @@ INSTALLER / LAUNCHER
   drive. Moving a game file into the JSGME backup and back across drives stopped the mount with
   "cannot move the file to a different disk drive"; it is now copied and then deleted. Revert to vanilla
   does the same.
+- Updates are offered again after the Jungle Hawks folder was renamed from v2.5 to v2.7. The install
+  record still named the old v2.5 folder, so the launcher took Jungle Hawks for removed and offered no
+  update from v2.7.1 on. The record now follows the renamed folder.
 
 1.0.26
 - The mod folder in MODS is now "Pingu's Jungle Hawks v2.7" (was "Pingu's Jungle Hawks v2.5"). The launcher

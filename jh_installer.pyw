@@ -608,10 +608,32 @@ JH_FOLDER = "Pingu's Jungle Hawks v2.7"
 FOLDER_RENAMES = {"Pingu's Jungle Hawks v2.5": JH_FOLDER}
 
 
+def fix_renamed_records(mods):
+    """an install record that still lists an old folder name after the folder was renamed outside the launcher (by
+    hand, JSGME or a script): MODS has the new name, not the old one. The record then looked removed and the update
+    check never offered an update (Pingu 2 Dec: no update offered since v2.7.1). The record follows the folder."""
+    st = load_json(STATE, {})
+    changed = []
+    for cid, e in st.items():
+        if not (isinstance(e, dict) and isinstance(e.get("folders"), list)):
+            continue
+        new = [FOLDER_RENAMES[f] if f in FOLDER_RENAMES and not (mods / f).is_dir()
+               and (mods / FOLDER_RENAMES[f]).is_dir() else f for f in e["folders"]]
+        if new != e["folders"]:
+            changed.append(f"{cid}: {', '.join(e['folders'])} -> {', '.join(new)}")
+            e["folders"] = new
+    if changed:
+        save_state(st)
+        for c in changed:
+            log(f"install record follows the renamed folder: {c}")
+    return changed
+
+
 def migrate_folder_names(game):
     """rename MODS folders with an old name (FOLDER_RENAMES) and the install record that lists them -> [(old, new)].
     Skipped while IL-2 runs (open files block a folder rename) or when the new name is already in MODS."""
     mods = Path(game) / "MODS"
+    fix_renamed_records(mods)
     todo = [(o, n) for o, n in FOLDER_RENAMES.items() if (mods / o).is_dir() and not (mods / n).exists()]
     if not todo:
         return []
