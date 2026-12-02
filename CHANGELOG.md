@@ -2,6 +2,12 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.4  (2 Dec 2026)  (WT track)
+- Dogfight AI, round 2: the AI no longer gives orders to the player's own flight (no more "disengage" calls to
+  your wingman), and wingmen keep their attack target during long chases instead of being re-ordered every few
+  seconds. Contains all v2.7.3 fixes.
+- Online: bbai.dll and bbai.ini changed, so every player and the server need v2.7.4.
+
 JH v2.7.3  (2 Dec 2026)  (WT track)
 - Multiplayer works again. Since the 26 Nov game update the loader refused online sessions ("MULTIPLAYER BLOCKED:
   jhhud, jhdeck did not start"). Both plugins start now.
