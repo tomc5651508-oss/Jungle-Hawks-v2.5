@@ -23,6 +23,9 @@ Faults found 1 Dec 2026 (player report, OvGME on V:\Libraries\SteamLibrary\...):
     stop at 259 (MAX_PATH). This module uses \\?\ paths (no limit); tool_path_limit() gives the deepest file so the
     launcher can say when JSGME / OvGME cannot be used in a game folder.
   - A copy fault mid-mount now takes the files placed so far back out and raises JSGMEError with explain().
+2 Dec 2026 (same player, launcher 1.0.26): data\graphics\Skins was a junction / link to another drive. Moving a game
+  file into MODS\!BACKUP (and back) is then a cross-drive move: os.replace fails with WinError 17. _move() falls back
+  to copy + delete for that case; hard links into such a folder already fall back to copies (_place).
 
 Mount speed (JH launcher only): when the mod folder and the game are on the same drive, files are hard-linked instead
 of copied (12 GB mounts in seconds, no second copy on disk). Text/config files (.ini .cfg .txt .json .db .xml .log) are
@@ -30,6 +33,7 @@ always real copies, because the game and tools write those in place and a write 
 works the same either way (JSGME deletes the game-side name and moves the backup back), so JSGME can disable a mod the
 launcher enabled and the other way round.
 """
+import errno
 import filecmp
 import os
 import shutil
@@ -89,6 +93,21 @@ def explain(e, path=None):
 
 
 COPY_ALWAYS = {".ini", ".cfg", ".txt", ".json", ".db", ".xml", ".log"}
+
+
+def _move(a, b):
+    """os.replace, or copy + delete when a and b are on different drives (a game subfolder that is a junction or
+    symbolic link to another drive: WinError 17 / EXDEV). The copy lands under a temp name first, so b is never
+    half-written."""
+    try:
+        os.replace(a, b)
+    except OSError as e:
+        if getattr(e, "winerror", None) != 17 and e.errno != errno.EXDEV:
+            raise
+        tmp = Path(str(b) + ".jhmove")
+        shutil.copy2(a, tmp)
+        os.replace(tmp, b)
+        os.unlink(a)
 
 
 def _place(s, dst, link):
@@ -247,7 +266,7 @@ def activate(game, mod, log=print, progress=lambda m, p=None: None, link=True):
                     bak.parent.mkdir(parents=True, exist_ok=True)
                     if bak.exists():
                         bak.unlink()
-                    os.replace(dst, bak)
+                    _move(dst, bak)
                     lf.write((jrel + "\r\n").encode("latin-1"))     # logged first: a fault still restores the backup
                     other = owners.get(jrel)
                     if other:
@@ -322,7 +341,7 @@ def deactivate(game, mod, log=print, progress=lambda m, p=None: None):
                 if dst.exists():
                     dst.unlink()
                 if bak.exists():
-                    os.replace(bak, dst)
+                    _move(bak, dst)
                 break
             except OSError as e:
                 if attempt == 3:

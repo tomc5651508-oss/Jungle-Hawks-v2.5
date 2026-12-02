@@ -70,6 +70,7 @@ def main():
         pass
     shutil.rmtree(tmp)
     faults_1201()
+    junction_1202()
     real = Path(r"M:\SteamLibrary\steamapps\common\IL-2 Sturmovik Battle of Stalingrad")
     msg = ""
     if (real / "MODS" / "JSGME.ini").exists():
@@ -142,6 +143,45 @@ def faults_1201():
     assert "JSGME and OvGME stop at 259" in J.explain(OSError(None, "x", "C:\\a", 3))
     shutil.rmtree(J._lp(tmp))
     print("jsgme fault tests OK: 150-deep file under a long root, stale links, foreign install refused, rollback")
+
+
+
+def junction_1202():
+    r"""2 Dec player report: data\graphics\Skins is a junction to another drive -> backing up a game file into
+    MODS\!BACKUP is a cross-drive move (WinError 17). Needs a second fixed drive; skipped without one."""
+    import _winapi
+    q = lambda *a, **k: None
+    tmp = Path(tempfile.mkdtemp(prefix="jsgme_j_"))
+    other = next((Path(f"{d}:\\") for d in "DEFGHIJKLMNOPQRSTUVWXYZ"
+                  if Path(f"{d}:\\").exists() and Path(f"{d}:\\").drive != tmp.drive
+                  and os.access(f"{d}:\\", os.W_OK)), None)
+    if other is None:
+        print("jsgme junction test skipped: no second drive")
+        return
+    far = Path(tempfile.mkdtemp(prefix="jsgme_jfar_", dir=other))
+    g = tmp / "game"
+    (g / "data" / "graphics").mkdir(parents=True)
+    (far / "skins.tab.chs").write_bytes(b"stock skins tab")
+    (far / "own.dds").write_bytes(b"player skin")
+    _winapi.CreateJunction(str(far), str(g / "data" / "graphics" / "Skins"))
+    M = g / "MODS" / "JH"
+    (M / "data" / "graphics" / "Skins" / "P51B5").mkdir(parents=True)
+    (M / "data" / "graphics" / "Skins" / "skins.tab.chs").write_bytes(b"jh skins tab")
+    (M / "data" / "graphics" / "Skins" / "P51B5" / "a.dds").write_bytes(b"jh skin")
+    try:
+        J.activate(g, "JH", log=q)
+        assert (far / "skins.tab.chs").read_bytes() == b"jh skins tab"
+        assert (g / "MODS/!BACKUP/data/graphics/Skins/skins.tab.chs.JH").read_bytes() == b"stock skins tab"
+        assert (far / "P51B5" / "a.dds").read_bytes() == b"jh skin"
+        J.deactivate(g, "JH", log=q)
+        assert (far / "skins.tab.chs").read_bytes() == b"stock skins tab"
+        assert (far / "own.dds").read_bytes() == b"player skin"
+        assert not (far / "P51B5").exists() and not list(far.glob("*.jhmove"))
+    finally:
+        os.rmdir(g / "data" / "graphics" / "Skins")          # the junction only, never its target
+        shutil.rmtree(tmp)
+        shutil.rmtree(far)
+    print(f"jsgme junction test OK: Skins junction to {other} - backup, mount, restore across drives")
 
 
 main()

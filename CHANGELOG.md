@@ -195,6 +195,12 @@ JH v2.5  (18 Nov 2026)
 
 INSTALLER / LAUNCHER
 
+1.0.27
+- Play works when a game subfolder (for example data\graphics\Skins) is a link or junction to another
+  drive. Moving a game file into the JSGME backup and back across drives stopped the mount with
+  "cannot move the file to a different disk drive"; it is now copied and then deleted. Revert to vanilla
+  does the same.
+
 1.0.26
 - The mod folder in MODS is now "Pingu's Jungle Hawks v2.7" (was "Pingu's Jungle Hawks v2.5"). The launcher
   renames an existing install once, also when it is enabled in JSGME (its JSGME records are renamed with it),

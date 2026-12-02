@@ -1421,9 +1421,9 @@ def revert_to_vanilla(game, progress=lambda m, p=None: None):
                     continue
                 q = lp(park / "replaced" / rel)
                 q.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(dst, q)
+                jsgme._move(dst, q)                 # cross-drive safe (linked game subfolder)
             dst.parent.mkdir(parents=True, exist_ok=True)
-            os.replace(lp(bak), dst)
+            jsgme._move(lp(bak), dst)
             restored += 1
         except OSError as e:
             problems.append(f"{rel}: {e}")
