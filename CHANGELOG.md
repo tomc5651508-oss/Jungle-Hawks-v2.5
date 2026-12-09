@@ -2,6 +2,13 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.5  (9 Dec 2026)  (WT and 1946 tracks)
+- For the IL-2 game update of 9 Dec 2026 (game build 20261204). The mod loader and every Jungle Hawks plugin
+  (AI, flight models, Impact FX, crews, carrier decks, HUD, loose maps, plane scripts, mouse aim, A6M5 slot, voices)
+  are moved to the new game build. On the old files the game starts without the plugins. Nothing else changed.
+- Required update: the launcher installs it even if an earlier update was skipped.
+- Online: every player and the server need v2.7.5.
+
 JH v2.7.4  (2 Dec 2026)  (WT track)
 - Dogfight AI, round 2: the AI no longer gives orders to the player's own flight (no more "disengage" calls to
   your wingman), and wingmen keep their attack target during long chases instead of being re-ordered every few
