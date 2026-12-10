@@ -2,6 +2,10 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.8  (10 Dec 2026)  (WT track)
+- Fixed trees popping in at the bottom of the screen when zoomed in.
+- Required update; online, every player and the server need v2.7.8.
+
 JH v2.7.7  (10 Dec 2026)  (WT track)
 - Dogfight AI: AI pilots stop being sent again and again after a plane that is already shot down, a flight that is
   out of ammunition goes home instead of turning back into the fight, and your wingman no longer drops enemies that
