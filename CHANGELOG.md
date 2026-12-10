@@ -2,6 +2,15 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.9  (10 Dec 2026)  (WT track)
+- Engine and exhaust fire streams now trail back in the slipstream instead of pointing sideways, with a blue to
+  orange to smoke colour.
+- Fixed seams and creek edges on river delta fans.
+- Forest ground texture repeats less.
+- AI no longer chases into the back of its target at full throttle; it throttles back on a fast closure and breaks
+  off instead of ramming.
+- Required update; online, every player and the server need v2.7.9.
+
 JH v2.7.8  (10 Dec 2026)  (WT track)
 - Fixed trees popping in at the bottom of the screen when zoomed in.
 - Required update; online, every player and the server need v2.7.8.
