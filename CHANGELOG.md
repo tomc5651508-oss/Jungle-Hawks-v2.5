@@ -2,6 +2,17 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.7  (10 Dec 2026)  (WT track)
+- Dogfight AI: AI pilots stop being sent again and again after a plane that is already shot down, a flight that is
+  out of ammunition goes home instead of turning back into the fight, and your wingman no longer drops enemies that
+  were ordered onto you or him.
+- Engine fires: denser flames and smoke, the fuel stream and exhaust jet stay behind the engine at speed instead of
+  standing out sideways, a visible blue ring and jet at the cowl, and scorch marks that appear sooner and larger.
+- Sharper skins on the B-17E, the A6M5 and the A6M3 Otsu (they had been built from low-resolution copies).
+- River plumes at the coast fade out softly instead of ending in a hard edge.
+- Forest floor under the trees is now a dark canopy colour, so forests no longer look thin from above.
+- Contains the v2.7.6 crash fix. Required update; online, every player and the server need v2.7.7.
+
 JH v2.7.6  (10 Dec 2026)  (WT and 1946 tracks)
 - Fixes the crash at mission start on IL-2 game build 20261204. In v2.7.5 the loose-map and plane-script plugins
   (loosemaps.dll, planeint.dll) jumped to the wrong address when a mission loaded. Nothing else changed.
