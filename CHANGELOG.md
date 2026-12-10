@@ -2,6 +2,12 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.6  (10 Dec 2026)  (WT and 1946 tracks)
+- Fixes the crash at mission start on IL-2 game build 20261204. In v2.7.5 the loose-map and plane-script plugins
+  (loosemaps.dll, planeint.dll) jumped to the wrong address when a mission loaded. Nothing else changed.
+- Required update: the launcher installs it even if an earlier update was skipped.
+- Online: every player and the server need v2.7.6.
+
 JH v2.7.5  (9 Dec 2026)  (WT and 1946 tracks)
 - For the IL-2 game update of 9 Dec 2026 (game build 20261204). The mod loader and every Jungle Hawks plugin
   (AI, flight models, Impact FX, crews, carrier decks, HUD, loose maps, plane scripts, mouse aim, A6M5 slot, voices)
