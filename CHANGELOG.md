@@ -2,6 +2,11 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.10  (11 Dec 2026)  (WT track)
+- B-17: the waist behind the gunner ports now shows a proper interior instead of white.
+- B-17: removed the leftover belly gun bay.
+- Required update; online, every player and the server need v2.7.10.
+
 JH v2.7.9  (10 Dec 2026)  (WT track)
 - Engine and exhaust fire streams now trail back in the slipstream instead of pointing sideways, with a blue to
   orange to smoke colour.
