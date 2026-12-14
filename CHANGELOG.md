@@ -6,7 +6,7 @@ JH v2.7.12  (14 Dec 2026)  (WT track)
 - Engine fire: much denser radial engine fire and cowl flame ring (Astra effects).
 - Heat haze behind burning radial engines kept.
 - B-17: torn wing, tailplane and rear fuselage breaks (bent struts, wiring, burnt and bare-metal lips), loose parts
-  fixed at every LOD.
+  much reduced, a few small bits remain.
 - Flak hits: new torn-hole art for all aircraft (varied rims, peeled panels, soot, see-through on the largest).
 - Required update; online, every player and the server need v2.7.12.
 
