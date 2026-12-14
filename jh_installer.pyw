@@ -1202,33 +1202,201 @@ def aces_script_rels(game, aces, mod):
             and (g / "MODS" / mod / f.relative_to(root)).is_file()]
 
 
+# ------------------------------------------------------------------ mod selector (Play page "Choose mods")
+# The player picks which MODS folders Play loads (Pingu 14 Dec 2026, after a player was refused online for a mod and
+# fingerprint mismatch with Mods OFF). The choice is kept in state.json "_mod_set"; the launch window shows what will
+# load before anything is mounted (launch_plan).
+MOD_SET = "_mod_set"
+
+
+def is_jh(name):
+    """a Jungle Hawks base folder (not the Aces overlay, not a half-unpacked download)"""
+    return "jungle hawks" in name.lower() and not name.startswith(ACES_PREFIX) and not name.endswith(".jhinst_tmp")
+
+
+def mods_in_folder(game):
+    """MODS folders a player can pick: not JSGME's own (!...), not a half-unpacked download, not the Aces overlay
+    (that has its own box on the Play page)"""
+    mods = Path(game) / "MODS"
+    if not mods.is_dir():
+        return []
+    return sorted((d.name for d in mods.iterdir() if d.is_dir() and not d.name.startswith("!")
+                   and not d.name.endswith(".jhinst_tmp") and not d.name.startswith(ACES_PREFIX)), key=str.lower)
+
+
+def enabled_outside(game):
+    """folders already enabled (JSGME, OvGME-style logs, or a kept launcher mount): they are in the game whatever is
+    picked, so the selector shows them ticked and locked"""
+    import jsgme
+    return [m for m in jsgme.all_enabled(game) if not m.startswith(ACES_PREFIX)]
+
+
+def mod_set(game):
+    """the folders Play loads: the saved choice that still exists, plus anything already enabled. Never chosen =
+    Jungle Hawks alone (the Play button before the selector)"""
+    have = set(mods_in_folder(game))
+    st = load_json(STATE, {})
+    if isinstance(st.get(MOD_SET), list):
+        chosen = [m for m in st[MOD_SET] if m in have]
+    else:
+        jh = jh_mod_folder(game) if have else None
+        chosen = [jh] if jh else []
+    for m in enabled_outside(game):
+        if m not in chosen and m in have:
+            chosen.append(m)
+    return chosen
+
+
+def save_mod_set(names):
+    st = load_json(STATE, {})
+    st[MOD_SET] = list(names)
+    save_state(st)
+
+
+def mod_set_problems(game, names):
+    """reasons this set cannot load together (Play refuses it), [] when it can"""
+    jh = [m for m in names if is_jh(m)]
+    out = []
+    if len(jh) > 1:
+        out.append(f"Only one Jungle Hawks folder can load at a time: untick all but one ({', '.join(jh)}).")
+    stock = vanilla_folders()
+    clash = [m for m in names if m in stock]
+    if jh and clash:
+        out.append(f"{clash[0]} is a stock-game mod: it cannot load with Jungle Hawks (guns would have no sound).")
+    return out
+
+
+def gbml_source(game, order):
+    """the folder whose bin\\game\\gbml.ini ends up in the game: the last one in mount order that has one"""
+    mods = Path(game) / "MODS"
+    for m in reversed(list(order)):
+        if (mods / m / "bin" / "game" / "gbml.ini").is_file():
+            return m
+    return None
+
+
+def _mod_files(root):
+    """relative paths (lower case, \\ separators) of every file a mount would place, JSGME's rule: a top-level
+    documentation folder stays in MODS"""
+    out = set()
+    root = str(root)
+    for dp, dn, fn in os.walk(root):
+        if os.path.normcase(dp) == os.path.normcase(root):
+            dn[:] = [x for x in dn if x.lower() != "documentation"]
+        rel = os.path.relpath(dp, root)
+        for f in fn:
+            out.add((f if rel == "." else os.path.join(rel, f)).replace("/", "\\").lower())
+    return out
+
+
+def launch_plan(game, names, multiplayer=False, aces=False, keep=False):
+    """everything the launch window shows, read from the MODS folders before anything is mounted:
+    mods (mount order, already enabled or not), the IL-2 mods switch, the gbml.ini that ends up in the game and its
+    plugin and multiplayer lines (with the Play Multiplayer switch-offs), plugin DLLs, and clashes"""
+    import jsgme
+    g = Path(game)
+    mods_dir = g / "MODS"
+    names = list(names)
+    on = jsgme.all_enabled(g) if mods_dir.is_dir() else []
+    jh = next((m for m in names if is_jh(m)), None)
+    new = ([jh] if jh else []) + [m for m in names if m != jh]
+    order = list(on) + [m for m in new if m not in on]
+    ov = aces_folder(g) if (aces and jh) else None
+    if ov and ov not in order:
+        order.append(ov)
+    stock = vanilla_folders()
+    rows = []
+    for m in order:
+        kind = ("Jungle Hawks" if is_jh(m) else "Aces cockpit overlay" if m.startswith(ACES_PREFIX)
+                else "stock-game mod" if m in stock else "mod")
+        if m in on:
+            when = "already enabled - stays in the game"
+        elif keep:
+            when = "mounted now - stays after IL-2 closes (Keep mounted)"
+        else:
+            when = "mounted now - taken out when IL-2 closes"
+        rows.append({"name": m, "kind": kind, "when": when, "enabled": m in on})
+    src = gbml_source(g, order)
+    text = ""
+    if src:
+        text = (mods_dir / src / "bin" / "game" / "gbml.ini").read_bytes().decode("utf-8-sig", "replace")
+    covered = [m for m in order if m != src and (mods_dir / m / "bin" / "game" / "gbml.ini").is_file()]
+    dlls = {}
+    for m in order:
+        d = mods_dir / m / "bin" / "game" / "gbml"
+        for f in (d.glob("*.dll") if d.is_dir() else []):
+            dlls.setdefault(f.stem.lower(), m)
+    loader = next((m for m in order if (mods_dir / m / "bin" / "game" / "winmm.dll").is_file()), None)
+    loose = [r for r in LOADER_FILES if (g / _rel(r)).exists()] if not loader else []
+    plugins = []
+    for name, on_, note in gbml_plugins(text):
+        mp_off = multiplayer and name.lower() in MP_OFF and on_
+        plugins.append({"name": name, "on": on_ and not mp_off, "mp_off": mp_off, "note": note,
+                        "dll": name.lower() in dlls})
+    listed = {p["name"].lower() for p in plugins}
+    unlisted = sorted(n for n in dlls if n not in listed)
+    mp = {k: gbml_value(text, "multiplayer", k, None) for k in ("handshake", "strict", "kick", "host_mods_on")}
+    over = []
+    files = {}
+    for m in order:
+        files[m] = _mod_files(mods_dir / m)
+    for i, later_ in enumerate(order):
+        for earlier in order[:i]:
+            n = len(files[later_] & files[earlier])
+            if n:
+                over.append((later_, earlier, n))
+    return {"order": order, "rows": rows, "modes_now": modes_state(g), "modes": 1 if names else 0,
+            "gbml_src": src, "gbml_covered": covered, "loader": loader, "loose_loader": loose,
+            "plugins": plugins, "unlisted": unlisted, "auto_load": gbml_value(text, "loader", "auto_load", None),
+            "mp": mp, "overlaps": over, "problems": mod_set_problems(g, names), "multiplayer": multiplayer,
+            "last": gbml_last_launch(g)}
+
+
 def play(game, unload_after=True, progress=lambda m, p=None: None, wait=True, multiplayer=False, vr=None,
-         aces=False):
-    """mount JH through the JSGME routine (unless already enabled), start IL-2 via Steam, wait for the game to close,
-    then disable JH again - only if this run enabled it (a JSGME-enabled JH stays as the player left it).
+         aces=False, mods=None):
+    """mount the chosen MODS folders through the JSGME routine (each one unless already enabled), start IL-2 via Steam,
+    wait for the game to close, then disable again what this run enabled (a JSGME-enabled folder stays as the player
+    left it).
+    mods: the MODS folders to load (launcher mod selector). None = Jungle Hawks only (the old Play, jh_launch.pyw).
+    An empty list = stock game: nothing mounted, modes = 0. Jungle Hawks goes first, the other folders on top of it in
+    the order given, the Aces overlay last.
     multiplayer=True switches the plugins that block online play off in the mounted gbml.ini (see MP_OFF).
     vr: None = flat screen, "steamvr" / "openxr" = VR through that runtime (see prepare_vr).
     aces=True (launcher box ticked): the Aces cockpit folder in MODS goes on top of JH and comes off first."""
     import jsgme
-    mod = jh_mod_folder(game)
-    if not mod:
-        raise RuntimeError("no Jungle Hawks folder in MODS - install it first")
+    if mods is None:
+        jh0 = jh_mod_folder(game)
+        if not jh0:
+            raise RuntimeError("no Jungle Hawks folder in MODS - install it first")
+        mods = [jh0]
+    mods = list(mods)
+    bad = mod_set_problems(game, mods)
+    if bad:
+        raise RuntimeError(bad[0])
+    mod = next((m for m in mods if is_jh(m)), None)
+    extra = [m for m in mods if m != mod]
     if il2_running():
         raise RuntimeError("IL-2 is already running - close it first")
-    if modes_state(game) != 1:                       # e.g. after Revert to vanilla: mods need modes = 1
-        set_modes(game, 1)
+    want_modes = 1 if mods else 0                    # mods need modes = 1; no mods chosen = stock game, Mods OFF
+    if modes_state(game) != want_modes:
+        set_modes(game, want_modes)
+    rec = {"game": str(game)}               # this run's own record (a stale one from a crash is not merged in)
+
+    def remember(**kw):
+        rec.update(kw)
+        st = load_json(STATE, {})
+        st["_mounted_by_launcher"] = dict(rec)
+        save_state(st)
     mounted_here = False
-    if not jsgme.is_enabled(game, mod):
+    if mod and not jsgme.is_enabled(game, mod):
         others = [m for m in jsgme.all_enabled(game) if "jungle hawks" in m.lower()]
         if others:
             raise RuntimeError(f"another Jungle Hawks folder is enabled in JSGME: {others[0]} - unload it first")
         jsgme.activate(game, mod, log=log, progress=progress)
         mounted_here = True
         if unload_after:                      # remembered, so a closed / crashed launcher restores on its next start
-            st = load_json(STATE, {})
-            st["_mounted_by_launcher"] = {"game": str(game), "mod": mod}
-            save_state(st)
-    aces_here, arun = None, None
+            remember(mod=mod)
+    aces_here, arun, extra_here = None, None, []
 
     def take_off():
         if arun:
@@ -1238,25 +1406,35 @@ def play(game, unload_after=True, progress=lambda m, p=None: None, wait=True, mu
                 arun.plane_on()                                         # old pack stays enabled: its sight back
         if aces_here and unload_after:
             jsgme.deactivate(game, aces_here, log=log, progress=progress)
+        if unload_after:
+            for m in reversed(extra_here):                              # later mods first (JSGME's rule)
+                jsgme.deactivate(game, m, log=log, progress=progress)
         if mounted_here and unload_after:
             jsgme.deactivate(game, mod, log=log, progress=progress)
-        if (aces_here or mounted_here) and unload_after:
+        if (aces_here or mounted_here or extra_here) and unload_after:
             _forget_mount()
     try:
-        if aces:
+        for m in extra:
+            if not jsgme.is_enabled(game, m):
+                jsgme.activate(game, m, log=log, progress=progress)
+                extra_here.append(m)
+                if unload_after:
+                    remember(extra=list(extra_here))
+        if aces and mod:
             aces_here, arun = mount_aces(game, multiplayer, progress, mod)
             if aces_here and unload_after:
-                st = load_json(STATE, {})
-                st["_mounted_by_launcher"] = dict(st.get("_mounted_by_launcher") or {"game": str(game)},
-                                                  aces=aces_here)
-                save_state(st)
-        check_jh_files(game, mod)
-        set_play_mode(game, mod, multiplayer)
+                remember(aces=aces_here)
+        if mod:
+            check_jh_files(game, mod)
+        src = gbml_source(game, jsgme.all_enabled(game))
+        if src:
+            set_play_mode(game, src, multiplayer)
         route = prepare_vr(game, vr, progress)
     except Exception:
         take_off()                                   # leave the game as it was found
         raise
-    log(f"play: starting IL-2 with {mod}")
+    log(f"play: starting IL-2 with {', '.join(mods) if mods else 'no mods (modes = 0)'}"
+        f"{' - multiplayer' if multiplayer else ''}")
     glog = Path(game) / "bin" / "game" / "gbml_log.txt"
     try:
         glog_from = glog.stat().st_size
@@ -1271,8 +1449,9 @@ def play(game, unload_after=True, progress=lambda m, p=None: None, wait=True, mu
         time.sleep(2)
     else:
         log("play: IL-2 did not start within 3 minutes")
-    progress("IL-2 is running - Jungle Hawks will be unloaded when the game closes" if (mounted_here and unload_after)
-             else "IL-2 is running", None)
+    gone = (mounted_here or extra_here) and unload_after
+    progress(("IL-2 is running - " + ("Jungle Hawks" if mounted_here and not extra_here else "the mods") +
+              " will be unloaded when the game closes") if gone else "IL-2 is running", None)
     while il2_running():
         if arun and arun.plane and multiplayer:
             # GBML 1.5.0 hashes every plane script at start-up AND again on every join, so the Aces gunsight lines
@@ -1370,12 +1549,14 @@ def recover(progress=lambda m, p=None: None):
     m = load_json(STATE, {}).get("_mounted_by_launcher")
     if not m or il2_running():
         return None
-    for k in ("aces", "mod"):                    # the overlay comes off first
-        if m.get(k) and jsgme.is_enabled(m["game"], m[k]):
-            log(f"recover: {m[k]} was mounted by the launcher and IL-2 is closed - restoring the game files")
-            jsgme.deactivate(m["game"], m[k], log=log, progress=progress)
+    extra = m.get("extra") if isinstance(m.get("extra"), list) else []
+    todo = [m.get("aces")] + list(reversed(extra)) + [m.get("mod")]     # the overlay first, Jungle Hawks last
+    for name in todo:
+        if name and jsgme.is_enabled(m["game"], name):
+            log(f"recover: {name} was mounted by the launcher and IL-2 is closed - restoring the game files")
+            jsgme.deactivate(m["game"], name, log=log, progress=progress)
     _forget_mount()
-    return m.get("mod") or m.get("aces")
+    return m.get("mod") or m.get("aces") or (extra[0] if extra else None)
 
 
 def unload(game, progress=lambda m, p=None: None):

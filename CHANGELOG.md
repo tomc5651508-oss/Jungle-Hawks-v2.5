@@ -243,6 +243,21 @@ JH v2.5  (18 Nov 2026)
 
 INSTALLER / LAUNCHER
 
+1.0.28
+- Choose mods (Play page): tick which folders from your MODS folder Play loads, for example Jungle Hawks
+  with a delta on top, or the stock-game mods (The 8th Airforce, Better BoX AI 2, Impact FX, Sound Rework)
+  without Jungle Hawks. Jungle Hawks and the stock-game mods replace each other's files, so ticking one
+  unticks the other, and only one Jungle Hawks folder loads at a time. Nothing ticked = stock IL-2 with
+  Mods OFF. A folder already enabled in JSGME stays ticked, because it is in the game anyway.
+- PLAY SINGLEPLAYER / PLAY MULTIPLAYER first open a launch window that shows what IL-2 will load before
+  anything is mounted: the mods, the IL-2 Mods ON/OFF switch (startup.cfg modes), which mod's gbml.ini
+  the GB Mod Loader uses and every plugin in it (on, off, off for multiplayer, or switched on but with no
+  DLL), plugin DLLs the gbml.ini does not start, the multiplayer check settings (handshake, strict, kick)
+  and the last fingerprint. It warns when one mod's gbml.ini covers another's, and when a mod replaces
+  files of another. LAUNCH mounts and starts IL-2 as before; everything mounted is taken out again when
+  the game closes (or on the next launcher start after a crash).
+- If you never open Choose mods, Play loads Jungle Hawks alone, as before.
+
 1.0.27
 - Play works when a game subfolder (for example data\graphics\Skins) is a link or junction to another
   drive. Moving a game file into the JSGME backup and back across drives stopped the mount with

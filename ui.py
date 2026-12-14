@@ -532,6 +532,16 @@ def run():
         else:
             head, line, col = "Ready", "Play mounts Jungle Hawks, starts IL-2 and puts the stock files back when the " \
                                        "game closes.", PEN_GREEN
+        chosen = J.mod_set(g) if ok else []           # what Play loads (Choose mods)
+        bad = J.mod_set_problems(g, chosen) if ok else []
+        if ok and bad:
+            head, line, col = "Check mods", bad[0][:150], PEN_RED
+        elif ok and not chosen:
+            head, line, col = "Stock game", "No mods chosen: Play starts IL-2 with Mods OFF. CHOOSE MODS picks " \
+                                            "folders from MODS.", PEN
+        elif ok and not any(J.is_jh(m) for m in chosen):
+            head, line, col = "Ready", "Play mounts the chosen mods, starts IL-2 and puts the stock files back when " \
+                                       "the game closes.", PEN_GREEN
         inst_ = J.Installer(comps, g) if ok else None
         upd = bool(inst_) and any(inst_.status(x, heads.get(x["id"])) == "Installed - Update avail"
                                   for x in comps if x.get("group") == "base")
@@ -550,6 +560,11 @@ def run():
                           font=("Courier New", 11, "bold"), fill="#4a3a26"))
         add(c.create_text(56, 192, text=line, anchor="nw", font=(SERIF, 11, "bold"), fill=PEN, width=410,
                           tags=("playmsg",)))
+        if ok and not bad:                             # the chosen set, one line, above the Play buttons
+            loads = ", ".join(chosen) if chosen else "no mods (stock IL-2, Mods OFF)"
+            loads = loads if len(loads) <= 62 else loads[:59] + "..."
+            add(c.create_text(56, 236, text=f"Loads: {loads}", anchor="w", font=(SERIF, 9, "bold"),
+                              fill="#4a3a26", width=440))
         pb = plate_btn(56, 252, "PLAY SINGLEPLAYER", start_play)
         mpb = plate_btn(56, 314, "PLAY MULTIPLAYER", lambda: start_play(multiplayer=True))
         ub = btn("b_small", 56, 382, "Unload Jungle Hawks", do_unload, size=12)
@@ -571,12 +586,14 @@ def run():
         else:
             sb_ = btn("b_tiny", 380, 425, "Get new SRS" if srs["on"] else "Get SRS", get_srs, size=11, ink=PEN_ORANGE)
             sb_.enable(not srs_job["on"])
-        pb.enable(bool(mod) and not playing["on"])
-        mpb.enable(bool(mod) and not playing["on"])
+        cb = btn("b_tiny", 386, 254, "Choose mods", choose_mods, size=10)
+        cb.enable(ok and not playing["on"])
+        pb.enable(ok and not bad and not playing["on"])
+        mpb.enable(ok and not bad and not playing["on"])
         ub.enable(bool(on) and not playing["on"])
         vb.enable(ok and not playing["on"])
         mb.enable(ok)
-        tick(60, 484, keep, "Keep Jungle Hawks mounted when IL-2 closes", keep_toggle, font=(SERIF, 11, "bold"))
+        tick(60, 484, keep, "Keep the mods mounted when IL-2 closes", keep_toggle, font=(SERIF, 11, "bold"))
         if boot.get("aces") is None and ok:            # looked for once, when the launcher starts
             boot["aces"] = bool(J.aces_folder(g))
         aces_ok = ok and boot.get("aces")
@@ -653,25 +670,37 @@ def run():
         later(lambda: view["tab"] == "play" and c.itemconfig("playmsg", text=m))
 
     def start_play(multiplayer=False):
+        """PLAY: the launch window first (what will load); its LAUNCH runs run_play"""
         if not game_ok() or playing["on"]:
             return
+        launch_window(multiplayer)
+
+    def run_play(multiplayer, names, status=None):
         g = gval()
-        if J.modes_state(g) == 0:
-            J.enable_modes(g)
         playing["on"] = True
         music.stop()
         show("play")
         keep = bool(J.load_json(J.STATE, {}).get("_keep_mounted"))
 
+        def prog(m, p=None):
+            play_msg(m, p)
+            if status:
+                status(m)
+
         def work():
             try:
                 vr = J.vr_runtime() if J.load_json(J.STATE, {}).get("_vr") else None
                 aces = bool(J.load_json(J.STATE, {}).get("_aces_on_top"))
-                J.play(g, unload_after=not keep, progress=play_msg, multiplayer=multiplayer, vr=vr, aces=aces)
+                J.play(g, unload_after=not keep, progress=prog, multiplayer=multiplayer, vr=vr, aces=aces,
+                       mods=names)
                 err = None
+                if status:
+                    status("", done=True)
             except Exception as e:  # noqa: BLE001
                 err = str(e)
                 J.log(f"play: {e}")
+                if status:
+                    status(err, True)
             playing["on"] = False
 
             def back():
@@ -688,6 +717,261 @@ def run():
             later(back)
         threading.Thread(target=work, daemon=True).start()
         root.after(2500, lambda: playing["on"] and minimise(root))
+
+    # ---------------- Choose mods: which MODS folders Play loads
+    def choose_mods():
+        if not game_ok() or playing["on"]:
+            return
+        g = gval()
+        names = J.mods_in_folder(g)
+        locked = set(J.enabled_outside(g))
+        cur = set(J.mod_set(g))
+        stock = J.vanilla_folders()
+        w = tk.Toplevel(root)
+        w.title("Jungle Hawks - choose mods")
+        w.configure(bg=PAPER)
+        w.transient(root)
+        w.resizable(False, False)
+        tk.Label(w, text="Choose the mods Play loads", bg=PAPER, fg=PEN, font=(SERIF, 17, "bold")).pack(
+            anchor="w", padx=18, pady=(14, 2))
+        tk.Label(w, bg=PAPER, fg="#4a3a26", font=(SERIF, 10), justify="left", wraplength=560,
+                 text="Ticked folders from your MODS folder are mounted when you press Play and taken out again when "
+                      "IL-2 closes. Jungle Hawks and the stock-game mods replace each other's files, so ticking one "
+                      "unticks the other. Only one Jungle Hawks folder can load at a time.").pack(anchor="w", padx=18)
+        box = tk.Frame(w, bg=CHALK, bd=1, relief="solid")
+        box.pack(fill="both", padx=18, pady=10)
+        cv = tk.Canvas(box, bg=CHALK, highlightthickness=0, width=560, height=320)
+        sb = tk.Scrollbar(box, command=cv.yview)
+        cv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        cv.pack(side="left", fill="both")
+        inner = tk.Frame(cv, bg=CHALK)
+        cv.create_window(0, 0, window=inner, anchor="nw")
+        inner.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+
+        def wheel(e):
+            cv.yview_scroll(-1 if (e.delta > 0 or getattr(e, "num", 0) == 4) else 1, "units")
+        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            w.bind(seq, wheel)
+        var, note = {}, tk.StringVar(value="")
+
+        def flip(n):
+            if not var[n].get():
+                note.set("")
+                return
+            gone = []
+            for m, v in var.items():
+                if m == n or m in locked or not v.get():
+                    continue
+                if (J.is_jh(n) and (J.is_jh(m) or m in stock)) or (n in stock and J.is_jh(m)):
+                    v.set(False)
+                    gone.append(m)
+            note.set(("Unticked: " + ", ".join(gone)) if gone else "")
+        groups = (("Jungle Hawks", [n for n in names if J.is_jh(n)]),
+                  ("Stock-game mods (no Jungle Hawks)", [n for n in names if n in stock]),
+                  ("Other folders in MODS", [n for n in names if not J.is_jh(n) and n not in stock]))
+        for title, items in groups:
+            if not items:
+                continue
+            tk.Label(inner, text=title, bg=CHALK, fg=PEN_RED, font=(SERIF, 11, "bold")).pack(anchor="w", padx=8,
+                                                                                         pady=(8, 0))
+            for n in items:
+                var[n] = tk.BooleanVar(value=n in cur)
+                t = n + ("   (enabled outside the launcher - stays in the game)" if n in locked else "")
+                cb_ = tk.Checkbutton(inner, text=t, variable=var[n], command=lambda n=n: flip(n), bg=CHALK, fg=PEN,
+                                     activebackground=CHALK, selectcolor=CHALK, font=(SERIF, 10, "bold"),
+                                     anchor="w", cursor="hand2")
+                if n in locked:
+                    cb_.configure(state="disabled", disabledforeground="#6a5a44")
+                cb_.pack(anchor="w", padx=18)
+        if not names:
+            tk.Label(inner, text="Your MODS folder has no mod folders yet.", bg=CHALK, fg=PEN,
+                     font=(SERIF, 10, "bold")).pack(anchor="w", padx=8, pady=8)
+        tk.Label(w, textvariable=note, bg=PAPER, fg=PEN_RED, font=(SERIF, 9, "bold"), wraplength=560,
+                 justify="left").pack(anchor="w", padx=18)
+        row = tk.Frame(w, bg=PAPER)
+        row.pack(fill="x", padx=18, pady=(4, 14))
+
+        def save():
+            J.save_mod_set([n for n in names if var[n].get()])
+            J.log(f"mod selector: {', '.join(n for n in names if var[n].get()) or 'no mods'}")
+            w.destroy()
+            show("play")
+
+        def none():
+            for n, v in var.items():
+                if n not in locked:
+                    v.set(False)
+            note.set("Nothing ticked: Play starts the stock game with Mods OFF.")
+        tk.Button(row, text="SAVE", command=save, bg=PEN_GREEN, fg=CHALK, activebackground=GREEN,
+                  font=(SERIF, 12, "bold"), relief="flat", padx=22, pady=4, cursor="hand2").pack(side="left")
+        tk.Button(row, text="No mods", command=none, bg=PAPER, fg=PEN, font=(SERIF, 11, "bold"), relief="groove",
+                  padx=12, pady=3, cursor="hand2").pack(side="left", padx=10)
+        tk.Button(row, text="Cancel", command=w.destroy, bg=PAPER, fg=PEN, font=(SERIF, 11, "bold"),
+                  relief="groove", padx=12, pady=3, cursor="hand2").pack(side="right")
+        w.update_idletasks()
+        w.geometry(f"+{root.winfo_rootx() + max(0, (root.winfo_width() - w.winfo_width()) // 2)}"
+                   f"+{root.winfo_rooty() + 20}")
+        w.focus_set()
+        return w
+
+    # ---------------- launch window: what this Play run loads, before anything is mounted
+    def launch_window(multiplayer):
+        g = gval()
+        names = J.mod_set(g)
+        aces = bool(J.load_json(J.STATE, {}).get("_aces_on_top")) and bool(boot.get("aces"))
+        keep = bool(J.load_json(J.STATE, {}).get("_keep_mounted"))
+        w = tk.Toplevel(root)            # not transient: it stays up while the launcher minimises during the mount
+        w.title("Jungle Hawks - " + ("Play Multiplayer" if multiplayer else "Play Singleplayer"))
+        w.configure(bg=PAPER)
+        w.resizable(False, False)
+        ico_ = J.HERE / "art" / "jh_launch.ico"
+        if ico_.exists():
+            try:
+                w.iconbitmap(str(ico_))
+            except tk.TclError:
+                pass
+        wait = tk.Label(w, text="Checking what will load...", bg=PAPER, fg=PEN, font=(SERIF, 12, "bold"))
+        wait.pack(padx=40, pady=40)
+
+        def place():
+            w.update_idletasks()
+            w.geometry(f"+{root.winfo_rootx() + max(0, (root.winfo_width() - w.winfo_width()) // 2)}"
+                       f"+{root.winfo_rooty() + 10}")
+        place()
+
+        def fill(plan):
+            if not w.winfo_exists():
+                return
+            wait.destroy()
+            build_launch(w, plan, names, multiplayer)
+            place()
+
+        def work():
+            try:
+                plan = J.launch_plan(g, names, multiplayer, aces, keep)
+            except Exception as e:  # noqa: BLE001
+                J.log(f"launch window: {e}")
+                later(lambda: w.winfo_exists() and wait.config(text=f"Could not read the MODS folder: {e}",
+                                                              fg=PEN_RED, wraplength=480))
+                return
+            later(lambda: fill(plan))
+        threading.Thread(target=work, daemon=True).start()
+        return w
+
+    def build_launch(w, plan, names, multiplayer):
+        def head(t):
+            tk.Label(w, text=t, bg=PAPER, fg=PEN_RED, font=(SERIF, 11, "bold")).pack(anchor="w", padx=18,
+                                                                                  pady=(8, 0))
+
+        def para(t, fg=PEN, bold=False, size=10):
+            tk.Label(w, text=t, bg=PAPER, fg=fg, font=(SERIF, size, "bold" if bold else "normal"), justify="left",
+                     wraplength=600).pack(anchor="w", padx=26)
+        tk.Label(w, text="Play Multiplayer" if multiplayer else "Play Singleplayer", bg=PAPER, fg=PEN,
+                 font=(SERIF, 18, "bold")).pack(anchor="w", padx=18, pady=(14, 0))
+        tk.Label(w, text="This is what IL-2 will load. Check it, then LAUNCH.", bg=PAPER, fg="#4a3a26",
+                 font=(SERIF, 10)).pack(anchor="w", padx=18)
+        head("Mods")
+        if plan["rows"]:
+            for r in plan["rows"]:
+                para(f"\u2714 {r['name']}", bold=True)
+                tk.Label(w, text=f"{r['kind']}, {r['when']}", bg=PAPER, fg="#4a3a26", font=(SERIF, 9)).pack(
+                    anchor="w", padx=44)
+        else:
+            para("None - stock IL-2.", bold=True)
+        head("IL-2 mods switch")
+        ch = "" if plan["modes_now"] == plan["modes"] else f" (now {plan['modes_now']}, Play changes it)"
+        para(("Mods ON" if plan["modes"] else "Mods OFF") + f"  -  data\\startup.cfg modes = {plan['modes']}{ch}",
+             fg=PEN_GREEN if plan["modes"] else PEN, bold=True)
+        if multiplayer and plan["modes"]:
+            para("Online the server must also run Mods ON and the same mods. A server with Mods OFF, or with "
+                 "different mods or plugins, is a different match and the join can be refused.", size=9)
+        head("GB Mod Loader")
+        if not plan["loader"]:
+            para("Not loaded: none of these mods has the loader (bin\\game\\winmm.dll)." if not plan["loose_loader"]
+                 else "Loose loader files in bin\\game that are not from a mod: " + ", ".join(plan["loose_loader"]) +
+                 ". They load plugins even with Mods OFF; Revert to vanilla moves them out.",
+                 fg=PEN if not plan["loose_loader"] else PEN_RED, size=9)
+        if plan["gbml_src"]:
+            para(f"Settings (gbml.ini) from: {plan['gbml_src']}", size=9, bold=True)
+            grid = tk.Frame(w, bg=PAPER)
+            grid.pack(anchor="w", padx=26, pady=(2, 0))
+            for i, p_ in enumerate(plan["plugins"]):
+                if p_["mp_off"]:
+                    t, fg = f"\u2718 {p_['name']} (off for multiplayer)", "#6a5a44"
+                elif p_["on"] and not p_["dll"]:
+                    t, fg = f"\u26a0 {p_['name']} (no DLL in these mods)", PEN_RED
+                elif p_["on"]:
+                    t, fg = f"\u2714 {p_['name']}", PEN_GREEN
+                else:
+                    t, fg = f"\u2718 {p_['name']} (off)", "#6a5a44"
+                tk.Label(grid, text=t, bg=PAPER, fg=fg, font=(SERIF, 10, "bold")).grid(
+                    row=i // 3, column=i % 3, sticky="w", padx=(0, 18))
+            if plan["unlisted"]:
+                para("Plugin DLLs not listed in gbml.ini" + (" (not started, auto_load=0)" if plan["auto_load"] == "0"
+                                                             else "") + ": " + ", ".join(plan["unlisted"]),
+                     fg=PEN_RED, size=9)
+            mp = plan["mp"]
+
+            def onoff(k):
+                v = mp.get(k)
+                return "not set" if v is None else ("ON" if v == "1" else "OFF" if v == "0" else v)
+            para(f"Multiplayer check: handshake {onoff('handshake')}, strict {onoff('strict')} (refuse a host that "
+                 f"does not match), kick {onoff('kick')} (when you host)", size=9)
+            fp, blocked = plan["last"]
+            if blocked:
+                para(f"Last start: MULTIPLAYER BLOCKED - {blocked}", fg=PEN_RED, size=9, bold=True)
+            elif fp:
+                para(f"Last start's fingerprint: {fp} (the server and every player must show the same one; it "
+                     "changes with the mods, plugins and the Mods ON/OFF switch)", size=9)
+        warn = list(plan["problems"])
+        for m in plan["gbml_covered"]:
+            warn.append(f"{m} has its own gbml.ini, covered by {plan['gbml_src']}'s: its plugin list is not used.")
+        for later_, earlier, n in plan["overlaps"]:
+            warn.append(f"{later_} replaces {n} file(s) of {earlier}.")
+        if warn:
+            head("Check")
+            for t in warn[:8]:
+                para(t, fg=PEN_RED, size=9)
+            if len(warn) > 8:
+                para(f"... and {len(warn) - 8} more", fg=PEN_RED, size=9)
+        row = tk.Frame(w, bg=PAPER)
+        row.pack(fill="x", padx=18, pady=(12, 14))
+        msg = tk.Label(w, text="", bg=PAPER, fg=PEN, font=(SERIF, 10, "bold"), wraplength=600, justify="left")
+
+        def status(t, bad=False, done=False):
+            def f():
+                if not w.winfo_exists():
+                    return
+                if done:                                  # IL-2 closed (or never started): nothing left to show
+                    w.destroy()
+                    return
+                msg.config(text=t, fg=PEN_RED if bad else PEN)
+                if bad:
+                    tk.Button(row, text="Close", command=w.destroy, bg=PAPER, fg=PEN, font=(SERIF, 11, "bold"),
+                              relief="groove", padx=12, pady=3).pack(side="right")
+                elif t.startswith("IL-2 is running"):
+                    w.after(4000, lambda: w.winfo_exists() and w.destroy())
+            later(f)
+
+        def go():
+            for x in row.winfo_children():
+                x.destroy()
+            msg.pack(anchor="w", padx=18, pady=(0, 14))
+            status("Starting...")
+            w.attributes("-topmost", True)
+            run_play(multiplayer, names, status)
+        lb = tk.Button(row, text="LAUNCH", command=go, bg=PEN_GREEN, fg=CHALK, activebackground=GREEN,
+                       font=(SERIF, 13, "bold"), relief="flat", padx=26, pady=5, cursor="hand2")
+        lb.pack(side="left")
+        if plan["problems"]:
+            lb.configure(state="disabled", bg="#9a8a70")
+        tk.Button(row, text="Choose mods", command=lambda: (w.destroy(), choose_mods()), bg=PAPER, fg=PEN,
+                  font=(SERIF, 11, "bold"), relief="groove", padx=12, pady=3, cursor="hand2").pack(side="left",
+                                                                                                padx=10)
+        tk.Button(row, text="Cancel", command=w.destroy, bg=PAPER, fg=PEN, font=(SERIF, 11, "bold"),
+                  relief="groove", padx=12, pady=3, cursor="hand2").pack(side="right")
+        w.focus_set()
 
     def do_unload():
         if not game_ok():
@@ -1479,6 +1763,7 @@ def run():
         if m_:
             later(lambda: view["tab"] == "play" and show("play"))
     root._jh_view = view               # screenshot mode toggles the swaps view
+    root._jh_choose, root._jh_launch = choose_mods, launch_window
     show("play")
     threading.Thread(target=startup_recover, daemon=True).start()
     threading.Thread(target=check_updates, daemon=True).start()
@@ -1545,4 +1830,22 @@ def shots(root, c, show, popout, builder_window, out):
     root.after(10300, lambda: grab(root.winfo_children()[-1], "ui_builder.png"))
     root.after(10500, lambda: show("plugins"))
     root.after(10800, lambda: grab(root, "ui_plugins.png"))
-    root.after(11300, root.destroy)
+
+    def when_ready(w, name, then, tries=100):
+        """grab a launch window once its plan is filled in (the 'Checking...' label replaced), then go on"""
+        if len(w.winfo_children()) > 1 or tries <= 0:
+            grab(w, name)
+            w.destroy()
+            root.after(300, then)
+        else:
+            root.after(300, lambda: when_ready(w, name, then, tries - 1))
+
+    def choose_shot():
+        w = root._jh_choose()
+        if w:
+            root.after(700, lambda: (grab(w, "ui_choose_mods.png"), w.destroy()))
+        root.after(1200, lambda: when_ready(root._jh_launch(False), "ui_launch_sp.png", mp_shot))
+
+    def mp_shot():
+        when_ready(root._jh_launch(True), "ui_launch_mp.png", root.destroy)
+    root.after(11300, lambda: (show("play"), choose_shot()))
