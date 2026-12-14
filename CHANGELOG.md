@@ -2,6 +2,14 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.15  (15 Dec 2026)  (WT track)
+- B-17 damage: ribs, wiring, bomb bay, engines and crew equipment stay visible in the holes. Before, the game removed
+  them as soon as that part was hit.
+- B-17 pilot, copilot and nose crew wear the officer cap.
+- B-17 belongs to USA in the menus and missions (was Soviet Union), so the crew speak English.
+- Not flown before release.
+- Required update; online, every player and the server need v2.7.15.
+
 JH v2.7.14  (14 Dec 2026)  (WT track)
 - Engine fire: radial, cowl and inline engine fire, exhaust heat haze and engine failure smoke trail aft along the
   aircraft. Bullet hit puffs: direction corrected by 90 degrees.
