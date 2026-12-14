@@ -1349,6 +1349,17 @@ def _mod_files(root):
     return out
 
 
+def _mod_path(root, rel):
+    """the real file for a lower-cased relative path from _mod_files (Windows paths are case-insensitive)"""
+    p = Path(root) / _rel(rel)
+    if os.name == "nt" or p.exists():
+        return p
+    cur = Path(root)
+    for part in rel.split("\\"):
+        cur = next((c for c in cur.iterdir() if c.name.lower() == part), cur / part)
+    return cur
+
+
 def launch_plan(game, names, multiplayer=False, aces=False, keep=False):
     """everything the launch window shows, read from the MODS folders before anything is mounted:
     mods (mount order, already enabled or not), the IL-2 mods switch, the gbml.ini that ends up in the game and its
@@ -1372,9 +1383,9 @@ def launch_plan(game, names, multiplayer=False, aces=False, keep=False):
         if m in on:
             when = "already enabled - stays in the game"
         elif keep:
-            when = "mounted now - stays after IL-2 closes (Keep mounted)"
+            when = "mounted when you press LAUNCH - stays after IL-2 closes (Keep mounted)"
         else:
-            when = "mounted now - taken out when IL-2 closes"
+            when = "mounted when you press LAUNCH - taken out when IL-2 closes"
         rows.append({"name": m, "kind": kind, "when": when, "enabled": m in on})
     src = gbml_source(g, order)
     text, merged = merged_gbml(g, order)
@@ -1400,7 +1411,15 @@ def launch_plan(game, names, multiplayer=False, aces=False, keep=False):
         files[m] = _mod_files(mods_dir / m)
     for i, later_ in enumerate(order):
         for earlier in order[:i]:
-            n = len(files[later_] & files[earlier])
+            n = 0
+            for rel in files[later_] & files[earlier]:     # identical files (same loader dll) are not a change;
+                if rel.endswith("\\gbml.ini"):           # gbml.ini is merged (merged_gbml)
+                    continue
+                try:
+                    if not same_file(_mod_path(mods_dir / later_, rel), _mod_path(mods_dir / earlier, rel)):
+                        n += 1
+                except OSError:
+                    n += 1
             if n:
                 over.append((later_, earlier, n))
     return {"order": order, "rows": rows, "modes_now": modes_state(g), "modes": 1 if names else 0,

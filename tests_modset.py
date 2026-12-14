@@ -60,6 +60,7 @@ def make_game():
     put(game, EAF, "bin/game/winmm.dll")
     put(game, BBAI, "bin/game/gbml.ini", "[plugins]\r\nbbai=1\r\n")
     put(game, BBAI, "bin/game/gbml/bbai.dll")
+    put(game, BBAI, "bin/game/winmm.dll")
     put(game, LIST, "bin/game/gbml.ini", "[loader]\r\nauto_load=0\r\n[plugins]\r\nbbai=1\r\nimpactfx=1\r\n")
     (game / "data" / "a.txt").write_text("stock")
     return game
@@ -100,6 +101,8 @@ def main():
     check(p["mp"]["strict"] == "1" and p["loader"] == JH, "plan: strict and loader source read")
     p = J.launch_plan(g, [JH, DELTA])
     check(p["overlaps"] == [(DELTA, JH, 1)] and p["order"] == [JH, DELTA], "plan: Jungle Hawks first, file overlaps counted")
+    p = J.launch_plan(g, [EAF, BBAI])
+    check(p["overlaps"] == [], "plan: identical loader files and the merged gbml.ini are not reported as overlaps")
 
     seq = iter([False, True, False])          # pre-check, started, closed
     J.il2_running = lambda: next(seq, False)
