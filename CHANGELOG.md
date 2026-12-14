@@ -2,6 +2,11 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.13  (14 Dec 2026)  (WT track)
+- B-17: removed torn-break struts and skin bits that floated in the air after a wing, tailplane or wing-root break
+  (LOD 0/10/20).
+- Required update; online, every player and the server need v2.7.13.
+
 JH v2.7.12  (14 Dec 2026)  (WT track)
 - Engine fire: much denser radial engine fire and cowl flame ring (Astra effects).
 - Heat haze behind burning radial engines kept.
