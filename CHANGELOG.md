@@ -2,6 +2,14 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.14  (14 Dec 2026)  (WT track)
+- Engine fire: radial, cowl and inline engine fire, exhaust heat haze and engine failure smoke trail aft along the
+  aircraft. Bullet hit puffs: direction corrected by 90 degrees.
+- Fire smoke (engine, fuel, burning aircraft) lasts about 2.5 times as long, with the same calculated particle count.
+- Close engine flames are drawn to 400 m (was 105 m) and fade out between 250 m and 400 m.
+- Not flown before release.
+- Required update; online, every player and the server need v2.7.14.
+
 JH v2.7.13  (14 Dec 2026)  (WT track)
 - B-17: removed torn-break struts and skin bits that floated in the air after a wing, tailplane or wing-root break
   (LOD 0/10/20).
