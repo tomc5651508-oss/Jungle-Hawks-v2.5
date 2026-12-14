@@ -2,6 +2,17 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.16  (15 Dec 2026)  (WT track)
+- Torn breakups on the Wildcat, Corsair, A6M2, A6M3, A6M5, Val and Betty: torn skin and bent spars instead of clean
+  cuts, with floating bits cleaned up.
+- Damage visibility fix on 18 planes: struts, wires, interior and engine parts no longer vanish when hit.
+- Break fixes: the A6M3 tail and the A6M2 and Val wing roots corrected, where parts were left hanging.
+- B-17 crew: the nose gunner kneels inside the nose with his hands on the gun, the waist gunners hold their grips, the
+  top gunner stands in the dome.
+- B-17 nose art shown in white, with the squadron code staying red. Each career aircraft has its own picture.
+- Not flown before release.
+- Required update; online, every player and the server need v2.7.16.
+
 JH v2.7.15  (15 Dec 2026)  (WT track)
 - B-17 damage: ribs, wiring, bomb bay, engines and crew equipment stay visible in the holes. Before, the game removed
   them as soon as that part was hit.
