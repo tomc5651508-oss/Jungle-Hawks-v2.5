@@ -256,6 +256,10 @@ INSTALLER / LAUNCHER
   and the last fingerprint. It warns when one mod's gbml.ini covers another's, and when a mod replaces
   files of another. LAUNCH mounts and starts IL-2 as before; everything mounted is taken out again when
   the game closes (or on the next launcher start after a crash).
+- Mods that each bring their own GB Mod Loader settings (gbml.ini) work together: the last one mounted
+  covers the others, so the launcher adds the plugins and multiplayer settings the covered ones list and
+  it lacks to the mounted copy (for example The 8th Airforce's planeint and jhfm under Better BoX AI's
+  list). The mod folders themselves are not changed; the launch window lists what was added.
 - If you never open Choose mods, Play loads Jungle Hawks alone, as before.
 
 1.0.27

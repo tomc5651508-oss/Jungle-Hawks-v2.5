@@ -533,6 +533,9 @@ def run():
             head, line, col = "Ready", "Play mounts Jungle Hawks, starts IL-2 and puts the stock files back when the " \
                                        "game closes.", PEN_GREEN
         chosen = J.mod_set(g) if ok else []           # what Play loads (Choose mods)
+        if boot.get("aces") is None and ok:            # looked for once, when the launcher starts
+            boot["aces_name"] = J.aces_folder(g)
+            boot["aces"] = bool(boot["aces_name"])
         bad = J.mod_set_problems(g, chosen) if ok else []
         if ok and bad:
             head, line, col = "Check mods", bad[0][:150], PEN_RED
@@ -555,16 +558,19 @@ def run():
             c.tag_bind(ua, "<Button-1>", lambda e: start_install(only_base=True))      # runs the updater
             c.tag_bind(ua, "<Enter>", lambda e: c.config(cursor="hand2"))
             c.tag_bind(ua, "<Leave>", lambda e: c.config(cursor=""))
-        lab = J.installed_label(on[0] if on else mod) if (on or mod) else None
-        add(c.create_text(56, 168, text=lab or (on[0] if on else mod) or "", anchor="w", width=420,
+        jh_in = any(J.is_jh(m) for m in chosen) if ok else False
+        lab = J.installed_label(on[0] if on else mod) if (on or mod) and jh_in else None
+        add(c.create_text(56, 168, text=lab or ((on[0] if on else mod) if jh_in else "") or "", anchor="w", width=420,
                           font=("Courier New", 11, "bold"), fill="#4a3a26"))
         add(c.create_text(56, 192, text=line, anchor="nw", font=(SERIF, 11, "bold"), fill=PEN, width=410,
                           tags=("playmsg",)))
         if ok and not bad:                             # the chosen set, one line, above the Play buttons
-            loads = ", ".join(chosen) if chosen else "no mods (stock IL-2, Mods OFF)"
-            loads = loads if len(loads) <= 62 else loads[:59] + "..."
-            add(c.create_text(56, 236, text=f"Loads: {loads}", anchor="w", font=(SERIF, 9, "bold"),
-                              fill="#4a3a26", width=440))
+            shown = chosen + ([boot["aces_name"]] if jh_in and boot.get("aces_name")
+                              and J.load_json(J.STATE, {}).get("_aces_on_top") else [])
+            loads = ", ".join(shown) if shown else "no mods (stock IL-2, Mods OFF)"
+            loads = loads if len(loads) <= 52 else loads[:49] + "..."
+            add(c.create_text(56, 238, text=f"Loads: {loads}", anchor="w", font=(SERIF, 9, "bold"),
+                              fill="#4a3a26"))
         pb = plate_btn(56, 252, "PLAY SINGLEPLAYER", start_play)
         mpb = plate_btn(56, 314, "PLAY MULTIPLAYER", lambda: start_play(multiplayer=True))
         ub = btn("b_small", 56, 382, "Unload Jungle Hawks", do_unload, size=12)
@@ -594,9 +600,7 @@ def run():
         vb.enable(ok and not playing["on"])
         mb.enable(ok)
         tick(60, 484, keep, "Keep the mods mounted when IL-2 closes", keep_toggle, font=(SERIF, 11, "bold"))
-        if boot.get("aces") is None and ok:            # looked for once, when the launcher starts
-            boot["aces"] = bool(J.aces_folder(g))
-        aces_ok = ok and boot.get("aces")
+        aces_ok = ok and boot.get("aces") and jh_in    # the overlay only goes on top of Jungle Hawks
         if aces_ok:
             tick(60, 508, bool(J.load_json(J.STATE, {}).get("_aces_on_top")),
                  "Aces cockpits on top", aces_top_toggle, font=(SERIF, 11, "bold"))
@@ -911,6 +915,11 @@ def run():
                 para("Plugin DLLs not listed in gbml.ini" + (" (not started, auto_load=0)" if plan["auto_load"] == "0"
                                                              else "") + ": " + ", ".join(plan["unlisted"]),
                      fg=PEN_RED, size=9)
+            for m in plan["gbml_covered"]:
+                adds = [f"{k}={v}" for m_, sec, k, v in plan["gbml_merged"] if m_ == m]
+                para(f"{m}'s gbml.ini is covered by this one; " +
+                     (f"the launcher adds its missing lines to the mounted copy: {', '.join(adds)}." if adds
+                      else "it lists nothing this one lacks."), size=9)
             mp = plan["mp"]
 
             def onoff(k):
@@ -922,11 +931,10 @@ def run():
             if blocked:
                 para(f"Last start: MULTIPLAYER BLOCKED - {blocked}", fg=PEN_RED, size=9, bold=True)
             elif fp:
-                para(f"Last start's fingerprint: {fp} (the server and every player must show the same one; it "
-                     "changes with the mods, plugins and the Mods ON/OFF switch)", size=9)
+                para(f"Fingerprint of the LAST start ({fp}) was made with whatever was loaded then, not "
+                     "necessarily this set. This launch makes its own; the server and every player must match it.",
+                     size=9)
         warn = list(plan["problems"])
-        for m in plan["gbml_covered"]:
-            warn.append(f"{m} has its own gbml.ini, covered by {plan['gbml_src']}'s: its plugin list is not used.")
         for later_, earlier, n in plan["overlaps"]:
             warn.append(f"{later_} replaces {n} file(s) of {earlier}.")
         if warn:
@@ -1785,7 +1793,11 @@ def shots(root, c, show, popout, builder_window, out):
         time.sleep(0.3)
         u, g = ctypes.windll.user32, ctypes.windll.gdi32
         hwnd = u.GetParent(win.winfo_id()) or win.winfo_id()
-        w, h = win.winfo_width(), win.winfo_height()
+        rc = (ctypes.c_long * 4)()                        # whole window incl. title bar: PrintWindow draws all of it
+        if u.GetWindowRect(hwnd, rc):
+            w, h = rc[2] - rc[0], rc[3] - rc[1]
+        else:
+            w, h = win.winfo_width(), win.winfo_height()
         hdc = u.GetDC(hwnd)
         mdc = g.CreateCompatibleDC(hdc)
         bmp = g.CreateCompatibleBitmap(hdc, w, h)

@@ -54,7 +54,7 @@ def make_game():
     put(game, JH, "data/Audio/MasterBank.bank", b"jhbank")
     put(game, JH, "data/a.txt", "jh")
     put(game, DELTA, "data/a.txt", "delta")
-    put(game, EAF, "bin/game/gbml.ini", "[plugins]\r\nplaneint=1\r\njhfm=1\r\n")
+    put(game, EAF, "bin/game/gbml.ini", "[multiplayer]\r\nstrict=1\r\n[plugins]\r\nplaneint=1\r\njhfm=1\r\n")
     put(game, EAF, "bin/game/gbml/jhfm.dll")
     put(game, EAF, "bin/game/gbml/planeint.dll")
     put(game, EAF, "bin/game/winmm.dll")
@@ -88,10 +88,10 @@ def main():
     p = J.launch_plan(g, [EAF, BBAI, LIST], multiplayer=True)
     check(p["gbml_src"] == LIST and set(p["gbml_covered"]) == {EAF, BBAI},
           "plan: the last gbml.ini in mount order wins, the others are reported as covered")
-    check([x["name"] for x in p["plugins"]] == ["bbai", "impactfx"] and not p["plugins"][1]["dll"],
-          "plan: plugin list from the winning gbml.ini, impactfx flagged without a DLL")
-    check(set(p["unlisted"]) == {"jhfm", "planeint"} and p["auto_load"] == "0",
-          "plan: 8th AF DLLs not listed in the winning gbml.ini are reported (auto_load=0)")
+    check([x["name"] for x in p["plugins"]] == ["bbai", "impactfx", "planeint", "jhfm"] and not p["plugins"][1]["dll"],
+          "plan: winning gbml.ini + the 8th AF's planeint/jhfm merged in, impactfx flagged without a DLL")
+    check(p["unlisted"] == [] and p["mp"]["strict"] == "1" and ("The 8th Airforce", "multiplayer", "strict", "1")
+          in p["gbml_merged"], "plan: nothing left unstarted; 8th AF's strict=1 filled in")
     check(p["modes"] == 1 and p["modes_now"] == 0, "plan: Mods ON needed, startup.cfg has 0 now")
     p = J.launch_plan(g, [JH], multiplayer=True)
     pl = {x["name"]: x for x in p["plugins"]}
@@ -121,7 +121,16 @@ def main():
     J.check_jh_files = real_dir
 
     seq = iter([False, True, False])
+    live_ini = {}
+    J.prepare_vr = lambda game, vr, progress=None: live_ini.setdefault(
+        "t", (g / "bin" / "game" / "gbml.ini").read_text())
     J.play(g, mods=[EAF, BBAI], multiplayer=True)
+    t = live_ini["t"]
+    check("bbai=1" in t and "planeint=1" in t and "jhfm=1" in t and "strict=1" in t,
+          "play: mounted gbml.ini = Better BoX AI's list + the 8th AF's plugins and strict")
+    check("planeint" not in (g / "MODS" / BBAI / "bin" / "game" / "gbml.ini").read_text(),
+          "play: the gbml.ini in MODS is not changed")
+    J.prepare_vr = lambda game, vr, progress=None: None
     check(jsgme.all_enabled(g) == [] and not (g / "bin" / "game" / "gbml.ini").exists(),
           "play: stock-game mods without Jungle Hawks mount and come out")
 

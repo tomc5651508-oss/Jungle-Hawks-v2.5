@@ -1275,6 +1275,66 @@ def gbml_source(game, order):
     return None
 
 
+GBML_MERGE = ("multiplayer", "plugins")         # sections the launcher fills in from covered gbml.ini files
+
+
+def merged_gbml(game, order):
+    """(text, added) - the gbml.ini that ends up in the game for this mount order. The last folder's gbml.ini covers
+    the others (a file copy), so the launcher adds what the covered ones list and it does not: their [plugins] lines
+    (e.g. The 8th Airforce's planeint + jhfm under Better BoX AI's list) and missing [multiplayer] keys. The winner's
+    own values always stay. added = [(folder, section, key, value)]"""
+    mods = Path(game) / "MODS"
+    src = gbml_source(game, order)
+    if not src:
+        return "", []
+    text = (mods / src / "bin" / "game" / "gbml.ini").read_bytes().decode("utf-8-sig", "replace")
+    added = []
+    for m in order:
+        f = mods / m / "bin" / "game" / "gbml.ini"
+        if m == src or not f.is_file():
+            continue
+        other = f.read_bytes().decode("utf-8-sig", "replace")
+        keys = [(n, "1" if on else "0") for n, on, _ in gbml_plugins(other)]
+        mp = []
+        inside = False
+        for line in re.split(r"\r\n|\n|\r", other):
+            s_ = line.strip()
+            if s_.startswith("[") and s_.endswith("]"):
+                inside = s_[1:-1].strip().lower() == "multiplayer"
+            elif inside and s_ and not s_.startswith((";", "#")):
+                k, eq, v = s_.partition("=")
+                if eq and GBML_NAME.match(k.strip()) and v.strip() and not any(ch in v for ch in "\r\n[];="):
+                    mp.append((k.strip(), v.strip()))
+        for section, pairs in (("plugins", keys), ("multiplayer", mp)):
+            for k, v in pairs:
+                if gbml_value(text, section, k, None) is None:
+                    text = gbml_set(text, section, k, v)
+                    added.append((m, section, k, v))
+    return text, added
+
+
+def write_merged_gbml(game, order):
+    """put merged_gbml into the MOUNTED bin\\game\\gbml.ini (a real copy, never through a link into MODS); the
+    folders in MODS are never changed. Unmounting deletes the mounted copy as JSGME does."""
+    text, added = merged_gbml(game, order)
+    if not added:
+        return []
+    live = Path(game) / "bin" / "game" / "gbml.ini"
+    src = Path(game) / "MODS" / gbml_source(game, order) / "bin" / "game" / "gbml.ini"
+    raw = live.read_bytes()
+    try:
+        if os.path.samefile(live, src):
+            live.unlink()
+    except OSError:
+        pass
+    bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
+    tmp = live.with_suffix(".tmp_jh")
+    tmp.write_bytes(bom + text.encode("utf-8"))
+    os.replace(tmp, live)
+    log("gbml.ini merged for this launch: " + ", ".join(f"{k}={v} ({sec}, from {m})" for m, sec, k, v in added))
+    return added
+
+
 def _mod_files(root):
     """relative paths (lower case, \\ separators) of every file a mount would place, JSGME's rule: a top-level
     documentation folder stays in MODS"""
@@ -1317,9 +1377,7 @@ def launch_plan(game, names, multiplayer=False, aces=False, keep=False):
             when = "mounted now - taken out when IL-2 closes"
         rows.append({"name": m, "kind": kind, "when": when, "enabled": m in on})
     src = gbml_source(g, order)
-    text = ""
-    if src:
-        text = (mods_dir / src / "bin" / "game" / "gbml.ini").read_bytes().decode("utf-8-sig", "replace")
+    text, merged = merged_gbml(g, order)
     covered = [m for m in order if m != src and (mods_dir / m / "bin" / "game" / "gbml.ini").is_file()]
     dlls = {}
     for m in order:
@@ -1346,7 +1404,7 @@ def launch_plan(game, names, multiplayer=False, aces=False, keep=False):
             if n:
                 over.append((later_, earlier, n))
     return {"order": order, "rows": rows, "modes_now": modes_state(g), "modes": 1 if names else 0,
-            "gbml_src": src, "gbml_covered": covered, "loader": loader, "loose_loader": loose,
+            "gbml_src": src, "gbml_covered": covered, "gbml_merged": merged, "loader": loader, "loose_loader": loose,
             "plugins": plugins, "unlisted": unlisted, "auto_load": gbml_value(text, "loader", "auto_load", None),
             "mp": mp, "overlaps": over, "problems": mod_set_problems(g, names), "multiplayer": multiplayer,
             "last": gbml_last_launch(g)}
@@ -1428,6 +1486,7 @@ def play(game, unload_after=True, progress=lambda m, p=None: None, wait=True, mu
             check_jh_files(game, mod)
         src = gbml_source(game, jsgme.all_enabled(game))
         if src:
+            write_merged_gbml(game, jsgme.all_enabled(game))
             set_play_mode(game, src, multiplayer)
         route = prepare_vr(game, vr, progress)
     except Exception:
