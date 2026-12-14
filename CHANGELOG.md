@@ -2,6 +2,11 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.11  (14 Dec 2026)  (WT track)
+- B-17: wing break-off cuts straight with caps, engines stay on the inner wing.
+- B-17: pale patches through damage holes fixed (matt interior walls, dark inner layer).
+- Required update; online, every player and the server need v2.7.11.
+
 JH v2.7.10  (11 Dec 2026)  (WT track)
 - B-17: the waist behind the gunner ports now shows a proper interior instead of white.
 - B-17: removed the leftover belly gun bay.
