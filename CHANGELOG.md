@@ -2,6 +2,14 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.12  (14 Dec 2026)  (WT track)
+- Engine fire: much denser radial engine fire and cowl flame ring (Astra effects).
+- Heat haze behind burning radial engines kept.
+- B-17: torn wing, tailplane and rear fuselage breaks (bent struts, wiring, burnt and bare-metal lips), loose parts
+  fixed at every LOD.
+- Flak hits: new torn-hole art for all aircraft (varied rims, peeled panels, soot, see-through on the largest).
+- Required update; online, every player and the server need v2.7.12.
+
 JH v2.7.11  (14 Dec 2026)  (WT track)
 - B-17: wing break-off cuts straight with caps, engines stay on the inner wing.
 - B-17: pale patches through damage holes fixed (matt interior walls, dark inner layer).
