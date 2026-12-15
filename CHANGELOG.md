@@ -2,6 +2,25 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.18  (15 Dec 2026)  (WT track)
+- Multiplayer fix: B-17 gunners (for example the top gunner) no longer float or sit out of place in multiplayer.
+- SERVER ADMINS: the server must install this update too. Without it the fix does nothing for the players.
+  1. Put the same mod version on the server as the players have, and enable it there.
+  2. Mods ON for the server: data\startup.cfg, section [KEY = system], modes = 1.
+  3. Check bin\game\gbml.ini. The file in this update already has these lines. A server with a gbml.ini of its
+     own must add them by hand:
+       [multiplayer]
+       handshake=1
+       [server]
+       enabled=1
+       [server_plugins]
+       serverfiles=1
+  4. Restart DServer.exe.
+  5. The loader log in bin\game (gbml_server_log.txt or gbml_log.txt) must show "serverfiles 1.0.0 installed".
+- B-17s flown by the server (AI) still use the stock AI and the Pe-2 flight model.
+- Tested offline only, not yet in a real multiplayer session.
+- Required update; online, every player and the server need v2.7.18.
+
 JH v2.7.17  (15 Dec 2026)  (WT track)
 - Torn breakups on the Ki-43, Ki-61, Wirraway and Beaufort: torn skin and bent spars instead of clean cuts.
 - Not flown before release.
