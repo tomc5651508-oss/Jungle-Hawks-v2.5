@@ -1062,25 +1062,30 @@ def run():
         base_ = [x for x in comps if x.get("group") == "base" and x.get("track", "1946") == src_] or \
             [x for x in comps if x.get("group") == "base"][:1]
         groups = (("Jungle Hawks", base_, PEN),
-                  ("Standalone mods for the stock game", [x for x in comps if x.get("group") == "vanilla"], PEN_RED))
+                  ("Standalone mods for the stock game", [x for x in comps if x.get("group") in ("vanilla", "addon")], PEN_RED))
         add(c.create_text(480, 102, anchor="e", font=(SERIF, 10, "bold italic"), fill="#4a3a26",
                           text="✔ = update with UPDATE TICKED"))
         y = 100
         for gi, (title, items, ink) in enumerate(groups):
             add(c.create_text(52, y, text=title, anchor="w", font=(SERIF, 17, "bold"), fill=ink))
             y += 32
+            pitch = 44 if len(items) < 5 else 36
             for comp in items:
                 st = inst.status(comp, heads.get(comp["id"])) if inst.game else "Pick the IL-2 folder in Settings"
                 if comp["id"] not in sel:             # installed in MODS: stays ticked until the player unticks it
                     sel[comp["id"]] = st.startswith("Installed")
                 tick(56, y, sel.get(comp["id"]), comp["name"], lambda i=comp["id"]: toggle(i))
+                if comp.get("credits"):
+                    small_btn(480, y - 5, "Credits", lambda x=comp: show_credits(x), ink=PEN)
                 col = PEN_GREEN if st == "Installed" else PEN_ORANGE if "Update" in st else PEN_RED if "Waiting" in st \
                     else "#6a5640"
-                add(c.create_text(82, y + 18, text=st, anchor="w", font=("Courier New", 10, "bold"), fill=col))
+                add(c.create_text(82, y + 18, anchor="w", font=("Courier New", 10, "bold"), fill=col,
+                                  text=st + (f" - {comp['size']}, needs {comp['needs']}"
+                                             if comp.get("needs") and st.startswith("Not installed") else "")))
                 if inst.game and st.startswith("Installed") and inst.installed_folders(comp):
                     small_btn(480, y + 17, "Uninstall", lambda x=comp: do_uninstall(x),
                               enabled=not playing["on"] and not view.get("busy"))
-                y += 44
+                y += pitch
             if gi == 0:
                 draw_srs_row(y)
                 y += 44
@@ -1193,8 +1198,38 @@ def run():
                 J.log(f"desktop shortcut: {e}")
         threading.Thread(target=work, daemon=True).start()
 
+    def show_credits(comp):
+        """who made an optional pack: its note, then the credits file that also ships inside the pack"""
+        p = J.HERE / comp["credits"]
+        txt = p.read_text(encoding="utf-8", errors="replace") if p.exists() else "Credits file missing."
+        w = tk.Toplevel(root)
+        w.title(f"{comp['name']} - credits")
+        w.configure(bg=PAPER)
+        w.transient(root)
+        w.geometry("620x520")
+        tk.Label(w, text=comp["name"], bg=PAPER, fg=PEN, font=(SERIF, 15, "bold")).pack(anchor="w", padx=16, pady=(12, 2))
+        tk.Label(w, text=comp.get("note", ""), bg=PAPER, fg="#4a3a26", font=(SERIF, 10), justify="left",
+                 wraplength=580).pack(anchor="w", padx=16)
+        if comp.get("credits_url"):
+            ln = tk.Label(w, text=comp["credits_url"], bg=PAPER, fg=PEN_RED, font=(SERIF, 10, "underline"), cursor="hand2")
+            ln.pack(anchor="w", padx=16, pady=4)
+            ln.bind("<Button-1>", lambda e: __import__("webbrowser").open(comp["credits_url"]))
+        sb = tk.Scrollbar(w)
+        sb.pack(side="right", fill="y")
+        t = tk.Text(w, wrap="word", bg=CHALK, fg=PEN, font=(SERIF, 10), bd=0, padx=16, pady=10, yscrollcommand=sb.set)
+        t.insert("1.0", txt)
+        t.config(state="disabled")
+        t.pack(fill="both", expand=True)
+        sb.config(command=t.yview)
+        return w
+
+    root._jh_credits = lambda: show_credits(next(x for x in comps if x.get("credits")))
+
     def toggle(i):
         sel[i] = not sel.get(i)
+        note = next((x.get("tick_note") for x in comps if x["id"] == i), None)
+        if note and not view.get("busy"):
+            inst_msg.update(text=note if sel[i] else "", bad=False)
         show("install")
 
     # ---------------- settings: the whole sheet, two columns
@@ -1822,8 +1857,9 @@ def shots(root, c, show, popout, builder_window, out):
     root.after(1500, lambda: grab(root, "ui_play.png"))
     root.after(2000, lambda: show("install"))
     root.after(2500, lambda: grab(root, "ui_install.png"))
-    root.after(3000, lambda: show("settings"))
-    root.after(3500, lambda: grab(root, "ui_settings.png"))
+    root.after(2700, lambda: (lambda w: root.after(200, lambda: (grab(w, "ui_credits.png"), w.destroy())))(root._jh_credits()))
+    root.after(3300, lambda: show("settings"))
+    root.after(3600, lambda: grab(root, "ui_settings.png"))
     root.after(3700, lambda: show("aircraft"))
     root.after(4100, lambda: grab(root, "ui_aircraft.png"))
     root.after(4500, lambda: (root._jh_view.__setitem__("swaps", True), show("aircraft")))

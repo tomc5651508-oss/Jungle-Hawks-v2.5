@@ -162,6 +162,16 @@ def main():
     J.save_mod_set([JH])
     check(EAF in J.mod_set(g) and J.mod_set_problems(g, J.mod_set(g)),
           "a mod enabled in JSGME is always in the set (it is in the game), and its clash is reported")
+
+    comps = json.loads((HERE / "components.json").read_text(encoding="utf-8"))["components"]
+    ad = next(x for x in comps if x["id"] == "addon_8th_hsd_skins")
+    cred = (HERE / ad["credits"]).read_text(encoding="utf-8")
+    check("54 skins, 19 authors" in cred and ad["credits_url"] in cred and cred.count("[HSD id ") == 54,
+          "HSD skins: credits file lists 54 skins, 19 authors and the HSD site")
+    check(ad["folders"][0] not in J.vanilla_folders() and J.mod_set_problems(g, [EAF, ad["folders"][0]]) == []
+          and J.mod_set_problems(g, [JH, ad["folders"][0]]) == [], "HSD skins: load with The 8th Airforce or Jungle Hawks")
+    check(J.Installer(comps, g).status(ad) == "Not installed" and ad["tag"] != "latest",
+          "HSD skins: not installed by default, own release tag")
     print(f"{checks} checks passed")
 
 

@@ -293,6 +293,12 @@ JH v2.5  (18 Nov 2026)
 
 INSTALLER / LAUNCHER
 
+1.0.29
+- Optional install: 54 historical squadron skins for The 8th Airforce, by 19 authors of the HSD skin catalogue
+  (https://hsd-online.net). Not ticked by default; 0.85 GB download, 1.2 GB in MODS. CREDITS on the Install page
+  lists every skin with its author. Use it together with The 8th Airforce (tick both in Choose mods). If Jungle
+  Hawks is loaded at the same time, the P-47 and P-51 skins also show on its Corsair and Wildcat.
+
 1.0.28
 - Choose mods (Play page): tick which folders from your MODS folder Play loads, for example Jungle Hawks
   with a delta on top, or the stock-game mods (The 8th Airforce, Better BoX AI 2, Impact FX, Sound Rework)

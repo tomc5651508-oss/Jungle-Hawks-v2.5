@@ -352,6 +352,7 @@ installed). It fetches everything else itself.
    (Impact FX, Better BoX AI, Heavy Gun Sounds) are for the stock game, for when Jungle Hawks is off. Press
    **Install / Update** - a download window pops out with a progress bar and log, and the mod lands in
    `<IL-2>\MODS` (created if missing).
+   Optional: 54 HSD squadron skins for The 8th Airforce, by 19 credited authors (https://hsd-online.net; **Credits** button).
 2. **Settings tab:** your IL-2 folder (found on Steam automatically), **Enable modes = 1** (IL-2 needs it for mods;
    `data\startup.cfg` is backed up first) and **Desktop shortcut** for the launcher.
 3. **Play tab:** back up `data\Career\cp.db`, then press **PLAY JUNGLE HAWKS**. The launcher mounts the mod, starts

@@ -68,6 +68,23 @@
    "folders": [
     "The 8th Airforce"
    ]
+  },
+  {
+   "id": "addon_8th_hsd_skins",
+   "group": "addon",
+   "name": "8th Airforce: 54 HSD squadron skins",
+   "repo": "https://github.com/tomc5651508-oss/The-8th-Airforce",
+   "source": "release_assets",
+   "tag": "hsd-skins-1",
+   "folders": [
+    "The 8th Airforce - HSD Skins"
+   ],
+   "size": "0.85 GB",
+   "needs": "The 8th Airforce",
+   "note": "Optional. 0.85 GB download, 1.2 GB in MODS. Use it together with The 8th Airforce: tick both in Choose mods. If Jungle Hawks is loaded at the same time, the P-47 and P-51 skins also show on its Corsair and Wildcat.",
+   "tick_note": "Needs The 8th Airforce. With Jungle Hawks on too, P-47 and P-51 skins also show on its Corsair and Wildcat.",
+   "credits": "docs/HSD_SKINS_CREDITS.txt",
+   "credits_url": "https://hsd-online.net"
   }
  ],
  "cockpit_builder": {
