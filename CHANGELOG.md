@@ -2,6 +2,11 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.17  (15 Dec 2026)  (WT track)
+- Torn breakups on the Ki-43, Ki-61, Wirraway and Beaufort: torn skin and bent spars instead of clean cuts.
+- Not flown before release.
+- Required update; online, every player and the server need v2.7.17.
+
 JH v2.7.16  (15 Dec 2026)  (WT track)
 - Torn breakups on the Wildcat, Corsair, A6M2, A6M3, A6M5, Val and Betty: torn skin and bent spars instead of clean
   cuts, with floating bits cleaned up.
