@@ -24,6 +24,8 @@ JH v2.7.19  (15 Dec 2026)  (WT track)
   If the AI causes trouble on the server, set bbai=0 under [server_plugins]: the flight models stay on.
 - AI attacks out of the sun and sun glare in AI aiming stay off on the server.
 - Tested offline only: the server program starts with all three plugins. No mission was flown on a server.
+- Credit: AAA mod by Stonehouse, portions used with permission:
+  https://forum.il2-series.com/topic/441-mod-aaa-mod-and-mods-relating-to-aaa/
 - Required update; online, every player and the server need v2.7.19.
 
 JH v2.7.18  (15 Dec 2026)  (WT track)
