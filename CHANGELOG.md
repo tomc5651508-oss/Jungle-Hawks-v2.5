@@ -2,6 +2,30 @@ Pingu's Jungle Hawks - changelog
 
 MOD
 
+JH v2.7.19  (15 Dec 2026)  (WT track)
+- Multiplayer: AI planes flown by the server now use the Jungle Hawks flight models and AI. Before, the server flew
+  them with the stock AI, and the B-17 with the Pe-2 flight model.
+- SERVER ADMINS: the server and every player must update together. Old and new versions do not match, and the
+  server kicks players who do not match.
+  1. Put the same mod version on the server as the players have, and enable it there.
+  2. Mods ON for the server: data\startup.cfg, section [KEY = system], modes = 1.
+  3. Check bin\game\gbml.ini. The file in this update already has these lines. A server with a gbml.ini of its
+     own must add them by hand:
+       [multiplayer]
+       handshake=1
+       [server]
+       enabled=1
+       [server_plugins]
+       serverfiles=1
+       jhfm=1
+       bbai=1
+  4. Restart DServer.exe.
+  5. bin\game\gbml_server_log.txt must end with "server: 3 plugin(s) running, 0 refused or failed".
+  If the AI causes trouble on the server, set bbai=0 under [server_plugins]: the flight models stay on.
+- AI attacks out of the sun and sun glare in AI aiming stay off on the server.
+- Tested offline only: the server program starts with all three plugins. No mission was flown on a server.
+- Required update; online, every player and the server need v2.7.19.
+
 JH v2.7.18  (15 Dec 2026)  (WT track)
 - Multiplayer fix: B-17 gunners (for example the top gunner) no longer float or sit out of place in multiplayer.
 - SERVER ADMINS: the server must install this update too. Without it the fix does nothing for the players.
